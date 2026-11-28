@@ -581,4 +581,54 @@ router.post('/google-verify-otp', async (req, res) => {
   }
 });
 
+/**
+ * GET /api/auth/brevo-status
+ * Diagnostics endpoint to inspect Brevo account and transactional email delivery events
+ */
+router.get('/brevo-status', async (req, res) => {
+  try {
+    if (!process.env.BREVO_API_KEY) {
+      return res.json({ error: 'BREVO_API_KEY is not configured on this server.' });
+    }
+    const axios = require('axios');
+
+    // 1. Check account state & credits
+    let account = null;
+    try {
+      const accRes = await axios.get('https://api.brevo.com/v3/account', {
+        headers: { 'api-key': process.env.BREVO_API_KEY }
+      });
+      account = {
+        email: accRes.data.email,
+        firstName: accRes.data.firstName,
+        lastName: accRes.data.lastName,
+        companyName: accRes.data.companyName,
+        plan: accRes.data.plan,
+        relay: accRes.data.relay
+      };
+    } catch (e) {
+      account = { error: e.response?.data || e.message };
+    }
+
+    // 2. Check recent transactional email events
+    let recentEmails = null;
+    try {
+      const emailsRes = await axios.get('https://api.brevo.com/v3/smtp/emails?limit=10&sort=desc', {
+        headers: { 'api-key': process.env.BREVO_API_KEY }
+      });
+      recentEmails = emailsRes.data;
+    } catch (e) {
+      recentEmails = { error: e.response?.data || e.message };
+    }
+
+    return res.json({
+      brevoSender: process.env.BREVO_SENDER || 'shivharshtiwari86017@gmail.com',
+      account,
+      recentEmails
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

@@ -29,6 +29,10 @@ async function sendViaBrevo(mailOptions) {
         email: senderEmail
       },
       to: recipients,
+      replyTo: {
+        name: senderName,
+        email: senderEmail
+      },
       subject: mailOptions.subject,
       htmlContent: mailOptions.html,
       textContent: mailOptions.text
