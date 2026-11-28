@@ -452,9 +452,11 @@ router.post('/google-request-otp', async (req, res) => {
     let previewUrl = null;
     let emailSent = false;
     let mailErrorMsg = null;
+    let messageId = null;
     try {
       const emailResult = await sendVerificationOtpEmail(normalizedEmail, otp, displayName);
       previewUrl = emailResult?.previewUrl || null;
+      messageId = emailResult?.messageId || null;
       if (emailResult?.messageId) {
         emailSent = true;
       }
@@ -477,8 +479,10 @@ router.post('/google-request-otp', async (req, res) => {
       isExistingUser: Boolean(existingUser),
       previewUrl,
       emailSent,
+      messageId,
       mailError: mailErrorMsg,
       hasGmailConfig: Boolean(process.env.GMAIL_USER && process.env.GMAIL_PASS),
+      hasBrevoConfig: Boolean(process.env.BREVO_API_KEY),
       // Provide devOtp if email delivery was blocked/failed, or in non-production
       devOtp: (!emailSent || process.env.NODE_ENV !== 'production' || process.env.SHOW_DEV_OTP === 'true') ? otp : undefined
     });
