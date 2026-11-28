@@ -461,6 +461,9 @@ export default function GoogleAuthButton({ mode = 'signin', onSuccess, onError, 
                 <Mail className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
                 <span>{pendingGoogleData?.email}</span>
               </div>
+              <p className="text-[11px] text-slate-400 mt-1.5 flex items-center gap-1">
+                <span>💡 Tip: If you don't see it in your inbox, check your <strong>Spam / Junk</strong> folder.</span>
+              </p>
             </div>
 
             {/* Dev / Test Mode Helpers */}

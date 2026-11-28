@@ -450,9 +450,13 @@ router.post('/google-request-otp', async (req, res) => {
 
     // Send email via Nodemailer
     let previewUrl = null;
+    let emailSent = false;
     try {
       const emailResult = await sendVerificationOtpEmail(normalizedEmail, otp, displayName);
       previewUrl = emailResult?.previewUrl || null;
+      if (emailResult?.messageId) {
+        emailSent = true;
+      }
       if (previewUrl) {
         console.log(`[Google Auth OTP] Preview URL: ${previewUrl}`);
       }
@@ -464,12 +468,15 @@ router.post('/google-request-otp', async (req, res) => {
     const existingUser = await User.findOne({ email: normalizedEmail });
 
     return res.json({
-      message: `Verification code sent to ${normalizedEmail}`,
+      message: emailSent 
+        ? `Verification code sent to ${normalizedEmail}` 
+        : `Verification code generated for ${normalizedEmail}`,
       email: normalizedEmail,
       isExistingUser: Boolean(existingUser),
       previewUrl,
-      // Provide devOtp for zero-friction local testing
-      devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined
+      emailSent,
+      // Provide devOtp if email delivery was blocked/failed, or in non-production
+      devOtp: (!emailSent || process.env.NODE_ENV !== 'production' || process.env.SHOW_DEV_OTP === 'true') ? otp : undefined
     });
   } catch (err) {
     console.error('[Google Auth OTP Error] Request failed:', err);

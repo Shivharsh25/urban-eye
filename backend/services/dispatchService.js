@@ -270,8 +270,12 @@ async function sendResolutionNotifications({ detection }) {
  */
 async function sendVerificationOtpEmail(toEmail, otp, name = 'Citizen') {
   const mailer = await getTransporter();
+  const fromAddress = process.env.GMAIL_USER 
+    ? `"Urban EYE" <${process.env.GMAIL_USER}>` 
+    : '"Urban EYE Smart City" <no-reply@urbaneye.city>';
+
   const mailOptions = {
-    from: '"Urban EYE Smart City" <no-reply@urbaneye.city>',
+    from: fromAddress,
     to: toEmail,
     subject: `Urban EYE — Your Verification Code: ${otp}`,
     text: `Hello ${name},\n\nYour 6-digit Google email verification code is: ${otp}\n\nThis code will expire in 10 minutes.\n\n— Urban EYE Team`,
