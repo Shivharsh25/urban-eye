@@ -50,23 +50,21 @@ async function getTransporter() {
 
   if (hasGmailConfig) {
     console.log('[DispatchService] Using custom Gmail configuration:', process.env.GMAIL_USER);
-      transporter = nodemailer.createTransport({
-        host: 'smtp.gmail.com',
-        port: 465,
-        secure: true,
-        connectionTimeout: 10000,
-        socketTimeout: 10000,
-        auth: {
-          user: process.env.GMAIL_USER,
-          pass: process.env.GMAIL_PASS
-        }
-      });
+    transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.GMAIL_USER,
+        pass: process.env.GMAIL_PASS
+      },
+      connectionTimeout: 15000,
+      socketTimeout: 15000
+    });
     
-    // Verify connection to help with debugging Render networking issues
+    // Verify connection to help with debugging
     transporter.verify().then(() => {
       console.log('[DispatchService] Gmail SMTP connection verified successfully!');
     }).catch(err => {
-      console.error('[DispatchService ERROR] Failed to verify Gmail SMTP connection:', err);
+      console.error('[DispatchService ERROR] Failed to verify Gmail SMTP connection:', err.message);
     });
 
   } else if (hasSmtpConfig) {
@@ -314,10 +312,39 @@ async function sendVerificationOtpEmail(toEmail, otp, name = 'Citizen') {
   };
 
   let info;
-  if (process.env.RESEND_API_KEY) {
-    info = await sendViaResend(mailOptions);
-  } else {
-    info = await mailer.sendMail(mailOptions);
+  let dispatchError = null;
+
+  // 1. If Gmail configuration exists, prioritize real Gmail delivery
+  if (process.env.GMAIL_USER && process.env.GMAIL_PASS) {
+    try {
+      console.log(`[DispatchService] Sending OTP to ${toEmail} via Gmail (${process.env.GMAIL_USER})...`);
+      info = await mailer.sendMail(mailOptions);
+      console.log('[DispatchService] OTP sent successfully via Gmail SMTP!');
+    } catch (gmailErr) {
+      console.warn('[DispatchService] Gmail dispatch failed, trying fallbacks:', gmailErr.message);
+      dispatchError = gmailErr;
+    }
+  }
+
+  // 2. If not delivered yet and Resend API key is present, try Resend
+  if (!info && process.env.RESEND_API_KEY) {
+    try {
+      info = await sendViaResend(mailOptions);
+      console.log('[DispatchService] OTP sent successfully via Resend API!');
+      dispatchError = null;
+    } catch (resendErr) {
+      console.warn('[DispatchService] Resend API failed:', resendErr.message);
+      if (!dispatchError) dispatchError = resendErr;
+    }
+  }
+
+  // 3. Fallback to default mailer if not sent
+  if (!info) {
+    try {
+      info = await mailer.sendMail(mailOptions);
+    } catch (finalErr) {
+      throw dispatchError || finalErr;
+    }
   }
 
   const previewUrl = nodemailer.getTestMessageUrl(info) || null;
