@@ -612,8 +612,9 @@ router.get('/brevo-status', async (req, res) => {
 
     // 2. Check recent transactional email events
     let recentEmails = null;
+    const targetEmail = req.query.email || 'shivharshtiwari86017@gmail.com';
     try {
-      const emailsRes = await axios.get('https://api.brevo.com/v3/smtp/emails?limit=10&sort=desc', {
+      const emailsRes = await axios.get(`https://api.brevo.com/v3/smtp/emails?email=${encodeURIComponent(targetEmail)}&limit=10&sort=desc`, {
         headers: { 'api-key': process.env.BREVO_API_KEY }
       });
       recentEmails = emailsRes.data;
