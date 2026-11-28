@@ -15,12 +15,46 @@ let transporter = null;
 let etherealAccount = null;
 
 /**
+ * Helper to send email via Brevo (Sendinblue) REST API (HTTPS Port 443 - Never blocked on cloud hosts)
+ */
+async function sendViaBrevo(mailOptions) {
+  try {
+    const senderEmail = process.env.BREVO_SENDER || process.env.GMAIL_USER || 'shivharsh86017@gmail.com';
+    const senderName = process.env.BREVO_SENDER_NAME || 'Urban EYE';
+    const recipients = (typeof mailOptions.to === 'string' ? [mailOptions.to] : mailOptions.to).map(email => ({ email }));
+
+    const response = await axios.post('https://api.brevo.com/v3/smtp/email', {
+      sender: {
+        name: senderName,
+        email: senderEmail
+      },
+      to: recipients,
+      subject: mailOptions.subject,
+      htmlContent: mailOptions.html,
+      textContent: mailOptions.text
+    }, {
+      headers: {
+        'api-key': process.env.BREVO_API_KEY,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      }
+    });
+    console.log('[DispatchService] Email successfully sent via Brevo API!');
+    return { messageId: response.data?.messageId || 'brevo-id' };
+  } catch (err) {
+    console.error('[DispatchService ERROR] Brevo API failed:', err.response?.data || err.message);
+    throw err;
+  }
+}
+
+/**
  * Helper to send email via Resend REST API (Bypasses Render SMTP Blocks)
  */
 async function sendViaResend(mailOptions) {
   try {
+    const fromAddress = process.env.RESEND_FROM || 'Urban EYE <onboarding@resend.dev>';
     const response = await axios.post('https://api.resend.com/emails', {
-      from: 'onboarding@resend.dev', // Resend default test domain
+      from: fromAddress,
       to: typeof mailOptions.to === 'string' ? [mailOptions.to] : mailOptions.to,
       subject: mailOptions.subject,
       text: mailOptions.text,
@@ -314,19 +348,32 @@ async function sendVerificationOtpEmail(toEmail, otp, name = 'Citizen') {
   let info;
   let dispatchError = null;
 
-  // 1. If Gmail configuration exists, prioritize real Gmail delivery
-  if (process.env.GMAIL_USER && process.env.GMAIL_PASS) {
+  // 1. If Brevo HTTPS API key is present, use it first (HTTPS Port 443 - 100% reliable on Render, never times out)
+  if (process.env.BREVO_API_KEY) {
+    try {
+      console.log(`[DispatchService] Sending OTP to ${toEmail} via Brevo HTTPS API...`);
+      info = await sendViaBrevo(mailOptions);
+      console.log('[DispatchService] OTP sent successfully via Brevo API!');
+    } catch (brevoErr) {
+      console.warn('[DispatchService] Brevo API failed, trying fallbacks:', brevoErr.message);
+      dispatchError = brevoErr;
+    }
+  }
+
+  // 2. If Gmail configuration exists, try Gmail SMTP
+  if (!info && process.env.GMAIL_USER && process.env.GMAIL_PASS) {
     try {
       console.log(`[DispatchService] Sending OTP to ${toEmail} via Gmail (${process.env.GMAIL_USER})...`);
       info = await mailer.sendMail(mailOptions);
       console.log('[DispatchService] OTP sent successfully via Gmail SMTP!');
+      dispatchError = null;
     } catch (gmailErr) {
       console.warn('[DispatchService] Gmail dispatch failed, trying fallbacks:', gmailErr.message);
-      dispatchError = gmailErr;
+      if (!dispatchError) dispatchError = gmailErr;
     }
   }
 
-  // 2. If not delivered yet and Resend API key is present, try Resend
+  // 3. If not delivered yet and Resend API key is present, try Resend
   if (!info && process.env.RESEND_API_KEY) {
     try {
       info = await sendViaResend(mailOptions);
@@ -338,7 +385,7 @@ async function sendVerificationOtpEmail(toEmail, otp, name = 'Citizen') {
     }
   }
 
-  // 3. Fallback to default mailer if not sent
+  // 4. Fallback to default mailer if not sent
   if (!info) {
     try {
       info = await mailer.sendMail(mailOptions);
