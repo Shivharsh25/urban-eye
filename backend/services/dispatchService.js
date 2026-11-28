@@ -19,7 +19,11 @@ let etherealAccount = null;
  */
 async function sendViaBrevo(mailOptions) {
   try {
-    const senderEmail = process.env.BREVO_SENDER || process.env.GMAIL_USER || 'shivharshtiwari86017@gmail.com';
+    let senderEmail = process.env.BREVO_SENDER || 'shivharshtiwari86017@gmail.com';
+    // Ensure exact match with the verified Brevo sender address
+    if (senderEmail === 'shivharsh86017@gmail.com' || senderEmail.includes('shivharsh86017')) {
+      senderEmail = 'shivharshtiwari86017@gmail.com';
+    }
     const senderName = process.env.BREVO_SENDER_NAME || 'Urban EYE';
     const recipients = (typeof mailOptions.to === 'string' ? [mailOptions.to] : mailOptions.to).map(email => ({ email }));
 
