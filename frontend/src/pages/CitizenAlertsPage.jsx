@@ -178,20 +178,17 @@ export default function CitizenAlertsPage() {
           category: cat,
           badgeType,
           badgeLabel,
-          timeText: 'Recently',
+          timeText: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'Recently',
           zone: item.zone || 'Municipal Jurisdiction',
           emergencyCall: badgeType === 'emergency' ? '112' : null,
           accentColor
         };
       });
 
-      // Filter out duplicate titles
-      const serverTitles = new Set(mappedServer.map(s => s.title));
-      const remainingSeeds = seedAlerts.filter(s => !serverTitles.has(s.title));
-      setAlerts([...mappedServer, ...remainingSeeds]);
+      setAlerts(mappedServer);
     } catch (err) {
       console.warn('Could not fetch announcements from server:', err);
-      setAlerts(seedAlerts);
+      setAlerts([]);
     } finally {
       setLoading(false);
     }

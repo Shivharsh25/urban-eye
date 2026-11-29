@@ -63,152 +63,121 @@ export default function SuperAdminDashboardPage() {
     return name.slice(0, 2).toUpperCase();
   };
 
-  // Base department data formatted with fallback reference numbers from UI mockup
-  const baselineDepartments = [
-    {
-      code: 'roads',
-      name: 'Roads & Public Works',
-      icon: (
-        <svg className="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="4" y1="21" x2="9" y2="3" />
-          <line x1="20" y1="21" x2="15" y2="3" />
-          <line x1="12" y1="6" x2="12" y2="8" strokeDasharray="2 2" />
-          <line x1="12" y1="12" x2="12" y2="14" strokeDasharray="2 2" />
-          <line x1="12" y1="18" x2="12" y2="20" strokeDasharray="2 2" />
-        </svg>
-      ),
-      iconBg: 'bg-emerald-50',
-      fallbackTotal: 1192,
-      fallbackResolved: 620,
-      fallbackRate: 52
-    },
-    {
-      code: 'sanitation',
-      name: 'Sanitation & Solid Waste',
-      icon: <Trash2 className="w-4 h-4 text-emerald-600" />,
-      iconBg: 'bg-emerald-50',
-      fallbackTotal: 922,
-      fallbackResolved: 599,
-      fallbackRate: 65
-    },
-    {
-      code: 'electrical',
-      name: 'Electrical & Lighting',
-      icon: <Zap className="w-4 h-4 text-amber-500" />,
-      iconBg: 'bg-amber-50',
-      fallbackTotal: 654,
-      fallbackResolved: 307,
-      fallbackRate: 47
-    },
-    {
-      code: 'water',
-      name: 'Water & Drainage',
-      icon: <Droplets className="w-4 h-4 text-sky-500" />,
-      iconBg: 'bg-sky-50',
-      fallbackTotal: 615,
-      fallbackResolved: 357,
-      fallbackRate: 58
-    },
-    {
-      code: 'parks',
-      name: 'Parks & Environment',
-      icon: <Leaf className="w-4 h-4 text-emerald-600" />,
-      iconBg: 'bg-emerald-50',
-      fallbackTotal: 309,
-      fallbackResolved: 185,
-      fallbackRate: 60
+  // Dynamic department styling and icon mapping
+  const getDeptIconAndStyle = (code, name) => {
+    const key = ((code || '') + ' ' + (name || '')).toLowerCase();
+    if (key.includes('road') || key.includes('pwd')) {
+      return {
+        icon: (
+          <svg className="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="4" y1="21" x2="9" y2="3" />
+            <line x1="20" y1="21" x2="15" y2="3" />
+            <line x1="12" y1="6" x2="12" y2="8" strokeDasharray="2 2" />
+            <line x1="12" y1="12" x2="12" y2="14" strokeDasharray="2 2" />
+            <line x1="12" y1="18" x2="12" y2="20" strokeDasharray="2 2" />
+          </svg>
+        ),
+        iconBg: 'bg-emerald-50'
+      };
     }
-  ];
+    if (key.includes('sanitation') || key.includes('waste') || key.includes('garbage')) {
+      return { icon: <Trash2 className="w-4 h-4 text-emerald-600" />, iconBg: 'bg-emerald-50' };
+    }
+    if (key.includes('electric') || key.includes('light')) {
+      return { icon: <Zap className="w-4 h-4 text-amber-500" />, iconBg: 'bg-amber-50' };
+    }
+    if (key.includes('water') || key.includes('drain')) {
+      return { icon: <Droplets className="w-4 h-4 text-sky-500" />, iconBg: 'bg-sky-50' };
+    }
+    return { icon: <Leaf className="w-4 h-4 text-emerald-600" />, iconBg: 'bg-emerald-50' };
+  };
 
-  // Merge live database department metrics into baseline
+  // Merge live database department metrics into rows
   const liveBreakdown = stats?.departmentBreakdown || stats?.metrics?.reportsByDepartment || [];
-  const departmentRows = baselineDepartments.map(base => {
-    const liveMatch = liveBreakdown.find(d => 
-      (d.code && d.code.toLowerCase() === base.code) ||
-      (d.name && d.name.toLowerCase().includes(base.code))
-    );
-
-    const liveTotal = liveMatch ? (liveMatch.total || liveMatch.count || 0) : 0;
-    const liveResolved = liveMatch ? (liveMatch.resolved || 0) : 0;
-
-    // Use live counts if present in DB, otherwise display high-fidelity baseline
-    const total = liveTotal > 0 ? liveTotal : base.fallbackTotal;
-    const resolved = liveResolved > 0 ? liveResolved : base.fallbackResolved;
-    const rate = total > 0 ? Math.round((resolved / total) * 100) : base.fallbackRate;
+  const departmentRows = liveBreakdown.map(dept => {
+    const total = dept.total || dept.count || 0;
+    const resolved = dept.resolved || 0;
+    const rate = total > 0 ? Math.round((resolved / total) * 100) : 0;
+    const style = getDeptIconAndStyle(dept.code, dept.name);
 
     return {
-      ...base,
+      id: dept.id || dept._id,
+      code: dept.code || dept.name,
+      name: dept.name,
       total,
       resolved,
-      rate
+      rate,
+      ...style
     };
   });
 
-  // Recent platform activity feed items matching reference UI & live audit logs
-  const fallbackActivity = [
-    {
-      id: 'act-1',
-      icon: <Check className="w-4 h-4 text-emerald-600" />,
-      iconBg: 'bg-emerald-100 text-emerald-700',
-      title: 'Department admin approved',
-      subtitle: 'Rohan Verma — Roads & Public Works',
-      time: '10 min ago'
-    },
-    {
-      id: 'act-2',
-      icon: <Layers className="w-4 h-4 text-sky-600" />,
-      iconBg: 'bg-sky-100 text-sky-700',
-      title: 'New department created',
-      subtitle: 'Parks & Environment Department',
-      time: '25 min ago'
-    },
-    {
-      id: 'act-3',
-      icon: <UserPlus className="w-4 h-4 text-amber-600" />,
-      iconBg: 'bg-amber-100 text-amber-700',
-      title: 'Admin application received',
-      subtitle: 'Neha Sharma — Sanitation & Waste',
-      time: '42 min ago'
-    },
-    {
-      id: 'act-4',
-      icon: <Shuffle className="w-4 h-4 text-teal-600" />,
-      iconBg: 'bg-teal-100 text-teal-700',
-      title: 'AI routing rule updated',
-      subtitle: 'Added: Waste Dump → Sanitation',
-      time: '1 hr ago'
-    },
-    {
-      id: 'act-5',
-      icon: <Settings className="w-4 h-4 text-purple-600" />,
-      iconBg: 'bg-purple-100 text-purple-700',
-      title: 'Platform configuration changed',
-      subtitle: 'Resolution SLA updated',
-      time: '2 hrs ago'
-    }
-  ];
+  // Recent platform activity feed formatted from real audit logs
+  const formatAuditLogActivity = (log) => {
+    const act = log.action || '';
+    let title = 'Platform event logged';
+    let subtitle = log.actorName ? `${log.actorName} (${log.actorRole || 'Admin'})` : 'System Service';
+    let icon = <Activity className="w-4 h-4 text-slate-600" />;
+    let iconBg = 'bg-slate-100 text-slate-700';
 
-  // Chart time series datasets matching reference UI curve
-  const chartDatasets = {
-    '7d': {
-      labels: ['Oct 23', 'Oct 24', 'Oct 25', 'Oct 26', 'Oct 27', 'Oct 28', 'Oct 29'],
-      submitted: [420, 610, 720, 630, 840, 830, 1120],
-      resolved: [260, 360, 430, 390, 490, 510, 680]
-    },
-    '30d': {
-      labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
-      submitted: [2400, 3100, 2900, 3850],
-      resolved: [1550, 2100, 2300, 2750]
-    },
-    'month': {
-      labels: ['1-7th', '8-14th', '15-21st', '22-28th', '29-31st'],
-      submitted: [650, 780, 890, 950, 1180],
-      resolved: [410, 520, 640, 710, 840]
+    if (act.includes('REPORT_STATUS_RESOLVED') || act.includes('RESOLVE')) {
+      title = 'Report marked resolved';
+      subtitle = `${log.details?.department || 'Department Crew'} verified repair`;
+      icon = <Check className="w-4 h-4 text-emerald-600" />;
+      iconBg = 'bg-emerald-100 text-emerald-700';
+    } else if (act.includes('REPORT_STATUS_IN_PROGRESS') || act.includes('ASSIGN')) {
+      title = 'Work order assigned';
+      subtitle = `${log.details?.department || 'Field Crew'} deployed to site`;
+      icon = <Shuffle className="w-4 h-4 text-sky-600" />;
+      iconBg = 'bg-sky-100 text-sky-700';
+    } else if (act.includes('DEPARTMENT_CREATE') || act.includes('DEPARTMENT')) {
+      title = 'Department configured';
+      subtitle = log.details?.name ? `${log.details.name} registered` : log.actorName;
+      icon = <Layers className="w-4 h-4 text-sky-600" />;
+      iconBg = 'bg-sky-100 text-sky-700';
+    } else if (act.includes('ADMIN_REQUEST') || act.includes('APPROVE')) {
+      title = 'Admin application approved';
+      subtitle = log.details?.applicantName || log.actorName;
+      icon = <CheckCircle2 className="w-4 h-4 text-emerald-600" />;
+      iconBg = 'bg-emerald-100 text-emerald-700';
+    } else if (act.includes('ROUTING')) {
+      title = 'AI routing rule updated';
+      subtitle = log.details?.ruleName || log.actorName;
+      icon = <Shuffle className="w-4 h-4 text-teal-600" />;
+      iconBg = 'bg-teal-100 text-teal-700';
+    } else if (act.includes('USER') || act.includes('SUSPEND') || act.includes('REACTIVATE')) {
+      title = 'Account access updated';
+      subtitle = log.details?.targetEmail || log.actorName;
+      icon = <Settings className="w-4 h-4 text-purple-600" />;
+      iconBg = 'bg-purple-100 text-purple-700';
     }
+
+    const created = new Date(log.createdAt || Date.now());
+    const diffMins = Math.round((Date.now() - created.getTime()) / (60 * 1000));
+    let time = 'Just now';
+    if (diffMins >= 60 * 24) time = `${Math.floor(diffMins / (60 * 24))}d ago`;
+    else if (diffMins >= 60) time = `${Math.floor(diffMins / 60)}h ago`;
+    else if (diffMins > 0) time = `${diffMins} min ago`;
+
+    return {
+      id: log.id || log._id || Math.random(),
+      title,
+      subtitle,
+      icon,
+      iconBg,
+      time
+    };
   };
 
-  const currentChart = chartDatasets[timeFilter] || chartDatasets['7d'];
-  const maxVal = Math.max(...currentChart.submitted, 1200);
+  const activityList = auditLogs.length > 0 ? auditLogs.slice(0, 5).map(formatAuditLogActivity) : [];
+
+  // Live Chart time series datasets from backend stats
+  const liveTrends = stats?.trends;
+  const currentChart = liveTrends?.[timeFilter] || {
+    labels: ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6', 'Day 7'],
+    submitted: [0, 0, 0, 0, 0, 0, 0],
+    resolved: [0, 0, 0, 0, 0, 0, 0]
+  };
+  const maxVal = Math.max(...currentChart.submitted, ...currentChart.resolved, 5);
 
   // SVG Chart Geometry Builder
   const chartWidth = 600;
@@ -369,42 +338,48 @@ export default function SuperAdminDashboardPage() {
 
             {/* Table Rows */}
             <div className="divide-y divide-slate-100">
-              {departmentRows.map((dept) => (
-                <div key={dept.code} className="grid grid-cols-12 items-center py-3 text-xs">
-                  {/* Department with icon */}
-                  <div className="col-span-5 flex items-center space-x-2.5">
-                    <div className={`w-8 h-8 rounded-lg ${dept.iconBg} flex items-center justify-center shrink-0`}>
-                      {dept.icon}
-                    </div>
-                    <span className="font-bold text-[#0A262C] truncate">
-                      {dept.name}
-                    </span>
-                  </div>
-
-                  {/* Reports count */}
-                  <div className="col-span-2 text-right font-black text-[#0A262C]">
-                    {dept.total.toLocaleString()}
-                  </div>
-
-                  {/* Resolved count */}
-                  <div className="col-span-2 text-right font-medium text-slate-700">
-                    {dept.resolved.toLocaleString()}
-                  </div>
-
-                  {/* Resolution Rate + Progress Bar */}
-                  <div className="col-span-3 flex items-center justify-end space-x-2">
-                    <span className="font-bold text-[#00A86B] w-8 text-right">
-                      {dept.rate}%
-                    </span>
-                    <div className="w-16 sm:w-20 h-2 bg-slate-100 rounded-full overflow-hidden shrink-0">
-                      <div
-                        className="h-full bg-[#00B074] rounded-full transition-all duration-500"
-                        style={{ width: `${Math.min(dept.rate, 100)}%` }}
-                      />
-                    </div>
-                  </div>
+              {departmentRows.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-500 font-medium">
+                  No municipal departments registered yet.
                 </div>
-              ))}
+              ) : (
+                departmentRows.map((dept) => (
+                  <div key={dept.id || dept.code} className="grid grid-cols-12 items-center py-3 text-xs">
+                    {/* Department with icon */}
+                    <div className="col-span-5 flex items-center space-x-2.5">
+                      <div className={`w-8 h-8 rounded-lg ${dept.iconBg} flex items-center justify-center shrink-0`}>
+                        {dept.icon}
+                      </div>
+                      <span className="font-bold text-[#0A262C] truncate">
+                        {dept.name}
+                      </span>
+                    </div>
+
+                    {/* Reports count */}
+                    <div className="col-span-2 text-right font-black text-[#0A262C]">
+                      {dept.total.toLocaleString()}
+                    </div>
+
+                    {/* Resolved count */}
+                    <div className="col-span-2 text-right font-medium text-slate-700">
+                      {dept.resolved.toLocaleString()}
+                    </div>
+
+                    {/* Resolution Rate + Progress Bar */}
+                    <div className="col-span-3 flex items-center justify-end space-x-2">
+                      <span className="font-bold text-[#00A86B] w-8 text-right">
+                        {dept.rate}%
+                      </span>
+                      <div className="w-16 sm:w-20 h-2 bg-slate-100 rounded-full overflow-hidden shrink-0">
+                        <div
+                          className="h-full bg-[#00B074] rounded-full transition-all duration-500"
+                          style={{ width: `${Math.min(dept.rate, 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -430,26 +405,32 @@ export default function SuperAdminDashboardPage() {
 
             {/* Activity List */}
             <div className="space-y-4">
-              {fallbackActivity.map((act) => (
-                <div key={act.id} className="flex items-start justify-between space-x-3">
-                  <div className="flex items-start space-x-3">
-                    <div className={`w-7 h-7 rounded-full ${act.iconBg} flex items-center justify-center shrink-0 mt-0.5 shadow-2xs`}>
-                      {act.icon}
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-[#0A262C] leading-snug">
-                        {act.title}
-                      </h4>
-                      <p className="text-[11px] text-slate-500 leading-snug">
-                        {act.subtitle}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-[11px] text-slate-400 font-medium whitespace-nowrap pt-0.5">
-                    {act.time}
-                  </span>
+              {activityList.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-500 font-medium">
+                  No recent administrative activities logged yet.
                 </div>
-              ))}
+              ) : (
+                activityList.map((act) => (
+                  <div key={act.id} className="flex items-start justify-between space-x-3">
+                    <div className="flex items-start space-x-3">
+                      <div className={`w-7 h-7 rounded-full ${act.iconBg} flex items-center justify-center shrink-0 mt-0.5 shadow-2xs`}>
+                        {act.icon}
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold text-[#0A262C] leading-snug">
+                          {act.title}
+                        </h4>
+                        <p className="text-[11px] text-slate-500 leading-snug">
+                          {act.subtitle}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[11px] text-slate-400 font-medium whitespace-nowrap pt-0.5">
+                      {act.time}
+                    </span>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>

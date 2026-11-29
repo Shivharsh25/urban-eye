@@ -56,9 +56,9 @@ export default function CitizenDashboardPage() {
   const [playingAlertId, setPlayingAlertId] = useState(null);
 
   const [userStats, setUserStats] = useState({
-    totalReports: 6,
-    resolvedReports: 2,
-    civicScore: 80,
+    totalReports: 0,
+    resolvedReports: 0,
+    civicScore: 0,
   });
 
   // Lock body scroll and handle escape key for emergency modal
@@ -157,25 +157,21 @@ export default function CitizenDashboardPage() {
       ]);
       
       const allReports = reportsRes.data?.detections || [];
-      if (allReports.length > 0) {
-        const sortedReports = [...allReports].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        setRecentReports(sortedReports);
-      } else {
-        setRecentReports(defaultSampleReports);
-      }
+      const sortedReports = [...allReports].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      setRecentReports(sortedReports);
       
       setAnnouncements(announcementsRes.data || []);
 
       if (statsRes.data) {
         setUserStats({
-          totalReports: statsRes.data.totalReports ?? 6,
-          resolvedReports: statsRes.data.resolvedReports ?? 2,
-          civicScore: statsRes.data.trustScore ?? 80,
+          totalReports: statsRes.data.totalReports ?? 0,
+          resolvedReports: statsRes.data.resolvedReports ?? 0,
+          civicScore: statsRes.data.trustScore ?? 0,
         });
       }
     } catch (error) {
-      console.warn('Using baseline reports due to network/API state:', error.message);
-      setRecentReports(defaultSampleReports);
+      console.warn('Could not retrieve live community data:', error.message);
+      setRecentReports([]);
     } finally {
       setLoading(false);
       if (isManualRefresh) setRefreshing(false);
@@ -442,7 +438,7 @@ export default function CitizenDashboardPage() {
             </div>
             <div>
               <div className="text-2xl font-black text-[#0B2027] leading-none">
-                {userStats.totalReports || 6}
+                {userStats.totalReports ?? 0}
               </div>
               <div className="text-[11px] font-medium text-slate-500 mt-1 leading-tight">
                 My<br />Submissions
@@ -462,13 +458,13 @@ export default function CitizenDashboardPage() {
             </div>
             <div>
               <div className="text-2xl font-black text-[#0B2027] leading-none">
-                {userStats.civicScore || 80}
+                {userStats.civicScore ?? 0}
               </div>
               <div className="text-[11px] font-medium text-slate-500 mt-1 leading-tight">
                 Civic Trust
               </div>
               <div className="text-[10px] font-semibold text-amber-700 mt-0.5">
-                Bronze • +20 pts
+                {userStats.civicScore >= 80 ? 'Gold • Top Contributor' : userStats.civicScore >= 50 ? 'Silver • Verified Reporter' : 'Citizen Member'}
               </div>
             </div>
           </div>
@@ -738,7 +734,7 @@ export default function CitizenDashboardPage() {
             {/* Score points & delta */}
             <div className="flex items-baseline gap-2 mt-2">
               <span className="text-3xl font-extrabold text-[#0B2027]">
-                {userStats.civicScore || 80}
+                {userStats.civicScore ?? 0}
               </span>
               <span className="text-sm font-bold text-[#0B2027]">pts</span>
               <span className="text-xs font-bold text-emerald-600 flex items-center gap-0.5 ml-1">

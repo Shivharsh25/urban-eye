@@ -66,65 +66,9 @@ export default function CitizenActivityPage() {
     };
   }, []);
 
-  // Base seed activities matching the screenshot
-  const baseActivities = useMemo(() => [
-    {
-      id: 'act-1',
-      title: 'Road hazard reported',
-      desc: 'Pothole on main road affecting traffic.',
-      location: 'Sector 62',
-      time: '10:24 AM',
-      status: 'new', // new | assigned | in_progress | resolved
-      category: 'roads',
-      icon: AlertTriangle,
-      iconBg: 'bg-[#E6F8F6] text-[#00897B]',
-      nodeBorder: 'border-[#10B981]',
-      hasInnerDot: true
-    },
-    {
-      id: 'act-2',
-      title: 'Assigned to Crew #R-08',
-      desc: 'Task created and dispatched to field crew.',
-      location: 'Sector 62',
-      time: '10:37 AM',
-      status: 'assigned',
-      category: 'crews',
-      icon: Users,
-      iconBg: 'bg-[#EFF6FF] text-[#3B82F6]',
-      nodeBorder: 'border-slate-300',
-      hasInnerDot: false
-    },
-    {
-      id: 'act-3',
-      title: 'Repair work in progress',
-      desc: 'Crew #R-08 started pothole repair.',
-      location: 'Sector 62',
-      time: '11:05 AM',
-      status: 'in_progress',
-      category: 'repair',
-      icon: Wrench,
-      iconBg: 'bg-[#FFF5E6] text-[#D97706]',
-      nodeBorder: 'border-amber-400',
-      hasInnerDot: false
-    },
-    {
-      id: 'act-4',
-      title: 'Streetlight issue resolved',
-      desc: 'Faulty streetlight repaired and restored.',
-      location: 'Sector 9',
-      time: '11:42 AM',
-      status: 'resolved',
-      category: 'lighting',
-      icon: CheckCircle2,
-      iconBg: 'bg-[#ECFDF3] text-[#059669]',
-      nodeBorder: 'border-[#10B981]',
-      hasInnerDot: true
-    }
-  ], []);
-
   // Transform dynamic server reports to match live activity structure
   const dynamicActivities = useMemo(() => {
-    const fromServer = liveReports.slice(0, 4).map((doc, idx) => {
+    return liveReports.map((doc, idx) => {
       let status = 'in_progress';
       let icon = AlertTriangle;
       let iconBg = 'bg-[#E6F8F6] text-[#00897B]';
@@ -155,23 +99,19 @@ export default function CitizenActivityPage() {
 
       return {
         id: doc.id || doc._id || `serv-${idx}`,
-        title: `${doc.className || doc.category || 'Incident'} reported`,
+        title: `${doc.className || doc.category || doc.type || 'Incident'} reported`,
         desc: doc.description || doc.reportText?.slice(0, 50) || 'Automated civic ticket dispatched.',
         location: typeof doc.address === 'string' ? doc.address.split(',')[0] : (doc.location?.coordinates ? `GPS: ${Number(doc.location.coordinates[1]).toFixed(2)}, ${Number(doc.location.coordinates[0]).toFixed(2)}` : 'Sector 62'),
         time: timeStr,
         status,
-        category: doc.category || 'roads',
+        category: doc.category || doc.type || 'roads',
         icon,
         iconBg,
         nodeBorder,
         hasInnerDot
       };
     });
-
-    if (fromServer.length === 0) return baseActivities;
-    // Combine server reports with base activities
-    return [...fromServer, ...baseActivities];
-  }, [liveReports, baseActivities]);
+  }, [liveReports]);
 
   // Filter activities
   const filteredActivities = useMemo(() => {
@@ -179,17 +119,54 @@ export default function CitizenActivityPage() {
     return dynamicActivities.filter(a => a.status === activeFilter);
   }, [dynamicActivities, activeFilter]);
 
-  // Resolution trend points matching screenshot
-  // Dates: Oct 22, Oct 23, Oct 24, Oct 25, Oct 26, Oct 27, Oct 28
-  const trendPoints = [
-    { date: 'Oct 22', value: 28, x: 25, y: 144 },
-    { date: 'Oct 23', value: 39, x: 75, y: 122 },
-    { date: 'Oct 24', value: 52, x: 125, y: 96 },
-    { date: 'Oct 25', value: 49, x: 175, y: 102 },
-    { date: 'Oct 26', value: 65, x: 225, y: 70 },
-    { date: 'Oct 27', value: 77, x: 275, y: 46 },
-    { date: 'Oct 28', value: 89, x: 325, y: 22 }
-  ];
+  // Real Department activity stats calculated from live reports
+  const departmentStats = useMemo(() => {
+    const counts = { Roads: 0, Sanitation: 0, Electricity: 0, Water: 0 };
+    const totals = { Roads: 0, Sanitation: 0, Electricity: 0, Water: 0 };
+    liveReports.forEach(r => {
+      const t = ((r.type || '') + ' ' + (r.assignedDepartment || '')).toLowerCase();
+      let key = 'Roads';
+      if (t.includes('waste') || t.includes('garbage') || t.includes('sanitation')) key = 'Sanitation';
+      else if (t.includes('light') || t.includes('electric')) key = 'Electricity';
+      else if (t.includes('water') || t.includes('drain')) key = 'Water';
+
+      totals[key]++;
+      if (r.status === 'resolved') counts[key]++;
+    });
+
+    return [
+      { name: 'Roads', icon: AlertTriangle, percent: totals.Roads > 0 ? Math.round((counts.Roads / totals.Roads) * 100) : 0 },
+      { name: 'Sanitation', icon: Trash2, percent: totals.Sanitation > 0 ? Math.round((counts.Sanitation / totals.Sanitation) * 100) : 0 },
+      { name: 'Electricity', icon: Zap, percent: totals.Electricity > 0 ? Math.round((counts.Electricity / totals.Electricity) * 100) : 0 },
+      { name: 'Water', icon: Droplets, percent: totals.Water > 0 ? Math.round((counts.Water / totals.Water) * 100) : 0 }
+    ];
+  }, [liveReports]);
+
+  // Dynamic resolution trend points matching live reports
+  const trendPoints = useMemo(() => {
+    const pts = [];
+    const now = new Date();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const numDays = 7;
+    const maxValCalc = Math.max(liveReports.length, 5);
+
+    for (let i = numDays - 1; i >= 0; i--) {
+      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 23, 59, 59);
+      const dateStr = `${months[day.getMonth()]} ${day.getDate()}`;
+      
+      const resolvedSoFar = liveReports.filter(r => {
+        if (r.status !== 'resolved') return false;
+        const resTime = r.resolutionProof?.verifiedAt ? new Date(r.resolutionProof.verifiedAt).getTime() : new Date(r.updatedAt).getTime();
+        return resTime <= dayEnd.getTime();
+      }).length;
+
+      const x = 25 + ((numDays - 1 - i) / (numDays - 1)) * 300;
+      const y = 150 - (resolvedSoFar / maxValCalc) * 120;
+      pts.push({ date: dateStr, value: resolvedSoFar, x, y });
+    }
+    return pts;
+  }, [liveReports]);
 
   return (
     <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -431,12 +408,7 @@ export default function CitizenActivityPage() {
               </div>
 
               <div className="space-y-4 pt-1">
-                {[
-                  { name: 'Roads', icon: AlertTriangle, percent: 75 },
-                  { name: 'Sanitation', icon: Trash2, percent: 60 },
-                  { name: 'Electricity', icon: Zap, percent: 50 },
-                  { name: 'Water', icon: Droplets, percent: 40 }
-                ].map((dept) => (
+                {departmentStats.map((dept) => (
                   <div key={dept.name} className="flex items-center justify-between gap-3">
                     {/* Icon + Label */}
                     <div className="flex items-center gap-2.5 w-28 shrink-0">

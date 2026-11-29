@@ -84,14 +84,18 @@ export default function DeptAdminAnalyticsPage() {
 
         <div className="bg-white border border-[#D5EFEA] p-5 rounded-2xl shadow-xs shadow-teal-900/5">
           <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Avg Resolution Time</span>
-          <div className="text-3xl font-black text-sky-600">{analytics?.avgResolutionHours || 14.5} <span className="text-sm font-normal text-slate-500">hours</span></div>
+          <div className="text-3xl font-black text-sky-600">
+            {analytics?.avgResolutionHours ?? 0} <span className="text-sm font-normal text-slate-500">hours</span>
+          </div>
           <div className="text-xs text-slate-500 mt-1">From triage to fix</div>
         </div>
 
         <div className="bg-white border border-[#D5EFEA] p-5 rounded-2xl shadow-xs shadow-teal-900/5">
           <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">SLA Compliance</span>
-          <div className="text-3xl font-black text-[#00897B]">{analytics?.slaComplianceRate || 96}%</div>
-          <div className="text-xs text-emerald-600 mt-1 font-semibold">&uarr; Above benchmark</div>
+          <div className="text-3xl font-black text-[#00897B]">{analytics?.slaComplianceRate ?? 100}%</div>
+          <div className="text-xs text-emerald-600 mt-1 font-semibold">
+            {(analytics?.slaComplianceRate ?? 100) >= 90 ? '↑ Above benchmark' : '↓ Attention needed'}
+          </div>
         </div>
       </div>
 

@@ -32,112 +32,6 @@ import { subscribeToDetections } from '../api/socket';
 import { useLanguage } from '../context/LanguageContext';
 import DetectionModal from '../components/DetectionModal';
 
-// High-quality fallback seed reports if backend detections are empty
-const FALLBACK_REPORTS = [
-  {
-    id: 'UE-7842',
-    displayId: '#UE-7842',
-    date: 'Oct 28, 2026',
-    imageUrl: '/test_real_pothole.jpg',
-    categoryKey: 'roads',
-    categoryTitle: 'Roads & Potholes',
-    description: 'Deep road cavity causing severe evening traffic bottleneck.',
-    location: 'Sector 62, Noida',
-    address: 'Sector 62, Noida, Uttar Pradesh - 201309',
-    status: 'in_progress',
-    severity: 'High',
-    confidence: '94%',
-    department: 'Public Works Department',
-    coordinates: { lat: 28.6280, lng: 77.3649 },
-    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'UE-7819',
-    displayId: '#UE-7819',
-    date: 'Oct 26, 2026',
-    imageUrl: '/test_real_garbage.jpg',
-    categoryKey: 'garbage',
-    categoryTitle: 'Garbage & Waste',
-    description: 'Municipal waste overflow and unattended garbage containers.',
-    location: 'Block A, Sector 61',
-    address: 'Block A, Sector 61, Noida, Uttar Pradesh',
-    status: 'resolved',
-    severity: 'Medium',
-    confidence: '91%',
-    department: 'Sanitation & Solid Waste',
-    coordinates: { lat: 28.6040, lng: 77.3670 },
-    createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'UE-7798',
-    displayId: '#UE-7798',
-    date: 'Oct 24, 2026',
-    imageUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb18615f3?w=600&auto=format&fit=crop&q=80',
-    categoryKey: 'water',
-    categoryTitle: 'Water & Leaks',
-    description: 'Underground pipeline burst causing road flooding and low water pressure.',
-    location: 'Sector 63, Noida',
-    address: 'Sector 63, Noida, Uttar Pradesh',
-    status: 'in_progress',
-    severity: 'High',
-    confidence: '88%',
-    department: 'Jal Board / Water Works',
-    coordinates: { lat: 28.6255, lng: 77.3820 },
-    createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'UE-7765',
-    displayId: '#UE-7765',
-    date: 'Oct 22, 2026',
-    imageUrl: 'https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=600&auto=format&fit=crop&q=80',
-    categoryKey: 'lighting',
-    categoryTitle: 'Lighting',
-    description: 'Dark pedestrian walkway due to non-functional sodium street lamps.',
-    location: 'Sector 62, Noida',
-    address: 'Sector 62, Noida, Uttar Pradesh',
-    status: 'under_review',
-    severity: 'Low',
-    confidence: '96%',
-    department: 'Electrical Maintenance',
-    coordinates: { lat: 28.6289, lng: 77.3688 },
-    createdAt: new Date(Date.now() - 96 * 60 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'UE-7751',
-    displayId: '#UE-7751',
-    date: 'Oct 20, 2026',
-    imageUrl: 'https://images.unsplash.com/photo-1515260268569-9271009adfdb?w=600&auto=format&fit=crop&q=80',
-    categoryKey: 'roads',
-    categoryTitle: 'Roads & Potholes',
-    description: 'Faded pedestrian crosswalk lines and damaged road divider.',
-    location: 'Sector 18 Market Road',
-    address: 'Sector 18, Noida, Uttar Pradesh',
-    status: 'resolved',
-    severity: 'Medium',
-    confidence: '89%',
-    department: 'Traffic Engineering',
-    coordinates: { lat: 28.5708, lng: 77.3260 },
-    createdAt: new Date(Date.now() - 120 * 60 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'UE-7740',
-    displayId: '#UE-7740',
-    date: 'Oct 18, 2026',
-    imageUrl: 'https://images.unsplash.com/photo-1530587191325-3db32d826c18?w=600&auto=format&fit=crop&q=80',
-    categoryKey: 'others',
-    categoryTitle: 'Public Infrastructure',
-    description: 'Broken public park bench and damaged security fencing.',
-    location: 'City Green Park, Sector 50',
-    address: 'Sector 50, Noida, Uttar Pradesh',
-    status: 'new',
-    severity: 'Low',
-    confidence: '92%',
-    department: 'Horticulture & Parks',
-    coordinates: { lat: 28.5744, lng: 77.3619 },
-    createdAt: new Date(Date.now() - 150 * 60 * 60 * 1000).toISOString()
-  }
-];
-
 export default function CitizenReportsPage() {
   const { t } = useLanguage();
   const [reports, setReports] = useState([]);
@@ -154,15 +48,11 @@ export default function CitizenReportsPage() {
       setLoading(true);
       setError(null);
       const res = await client.get('/api/detections');
-      const data = res.data?.detections || [];
-      if (data.length > 0) {
-        setReports(data);
-      } else {
-        setReports(FALLBACK_REPORTS);
-      }
+      setReports(res.data?.detections || []);
     } catch (err) {
-      console.warn('[CitizenReportsPage] API fetch error, using fallback seed data:', err);
-      setReports(FALLBACK_REPORTS);
+      console.error('[CitizenReportsPage] API fetch error:', err);
+      setError('Could not retrieve your reports.');
+      setReports([]);
     } finally {
       setLoading(false);
     }

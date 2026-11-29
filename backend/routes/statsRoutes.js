@@ -45,25 +45,32 @@ router.get('/public-summary', async (req, res) => {
 router.get('/user-summary', requireAuth, async (req, res) => {
   try {
     const userId = req.user.id;
+    const userObjectId = req.user._id ? req.user._id.toString() : null;
+    
     // Find detections submitted by this user or where they are in reporterIds
-    const dbDetections = await db.Detection.find({});
-    const userReports = dbDetections.filter(d => 
-      d.submittedBy === userId || (d.reporterIds && d.reporterIds.includes(userId))
-    );
+    const dbDetections = await db.Detection.find({}).sort({ createdAt: -1 });
+    const userReports = dbDetections.filter(d => {
+      const sub = d.submittedBy ? String(d.submittedBy) : '';
+      const rep = Array.isArray(d.reporterIds) ? d.reporterIds.map(String) : [];
+      return (
+        (userId && (sub === String(userId) || rep.includes(String(userId)))) ||
+        (userObjectId && (sub === userObjectId || rep.includes(userObjectId)))
+      );
+    });
     
     const resolvedReports = userReports.filter(d => d.status === 'resolved');
+    const inProgressReports = userReports.filter(d => d.status === 'in_progress');
     
-    // Calculate a dummy trust score based on report count and resolution
-    // Base 80, +2 for every valid report, cap at 99
-    let trustScore = 80 + (resolvedReports.length * 2);
-    if (trustScore > 99) trustScore = 99;
-    if (userReports.length === 0) trustScore = 0; // Or keep at 80 for new users
+    // Calculate civic reputation trust score based on report count and resolution
+    // Starting trust score: 60 base for new citizen, +5 per verified submission, +10 per verified resolution, max 99
+    let trustScore = userReports.length === 0 ? 0 : Math.min(99, 60 + (userReports.length * 5) + (resolvedReports.length * 10));
     
     return res.json({
       totalReports: userReports.length,
       resolvedReports: resolvedReports.length,
-      trustScore: userReports.length > 0 ? trustScore : 0,
-      recentContributions: userReports.slice(-5).reverse()
+      inProgressReports: inProgressReports.length,
+      trustScore,
+      recentContributions: userReports.slice(0, 5)
     });
   } catch (err) {
     console.error('[Stats API] User summary error:', err);

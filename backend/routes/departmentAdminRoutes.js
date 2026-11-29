@@ -415,24 +415,78 @@ router.post('/reports/:id/resolve', async (req, res) => {
  */
 router.get('/analytics', async (req, res) => {
   try {
-    const scope = getDepartmentScope(req);
-    const reports = await Detection.find(scope);
+    const scope = await getDepartmentScope(req);
+    const reports = await Detection.find(scope).sort({ createdAt: -1 });
 
+    const totalAssigned = reports.length;
+    const resolvedReports = reports.filter(r => r.status === 'resolved');
+    const resolvedCount = resolvedReports.length;
+
+    // Compute real average resolution time in hours
+    let avgResolutionHours = 0;
+    if (resolvedReports.length > 0) {
+      let totalDurationHours = 0;
+      resolvedReports.forEach(r => {
+        const created = new Date(r.createdAt).getTime();
+        const resolvedAt = r.resolutionProof?.verifiedAt 
+          ? new Date(r.resolutionProof.verifiedAt).getTime()
+          : (r.resolutionProof?.resolvedAt ? new Date(r.resolutionProof.resolvedAt).getTime() : new Date(r.updatedAt).getTime());
+        const hours = Math.max(0, (resolvedAt - created) / (1000 * 60 * 60));
+        totalDurationHours += hours;
+      });
+      avgResolutionHours = Number((totalDurationHours / resolvedReports.length).toFixed(1));
+    }
+
+    // Compute SLA compliance rate: resolved before slaDeadline (or within default 48h)
+    let compliantCount = 0;
+    resolvedReports.forEach(r => {
+      const created = new Date(r.createdAt).getTime();
+      const resolvedAt = r.resolutionProof?.verifiedAt 
+        ? new Date(r.resolutionProof.verifiedAt).getTime()
+        : (r.resolutionProof?.resolvedAt ? new Date(r.resolutionProof.resolvedAt).getTime() : new Date(r.updatedAt).getTime());
+      
+      const deadline = r.slaDeadline ? new Date(r.slaDeadline).getTime() : (created + 48 * 60 * 60 * 1000);
+      if (resolvedAt <= deadline) {
+        compliantCount++;
+      }
+    });
+
+    const slaComplianceRate = resolvedReports.length > 0 
+      ? Math.round((compliantCount / resolvedReports.length) * 100) 
+      : 100;
+
+    // Group by Category / Type
+    const categoryMap = {};
     const byType = {};
     const bySeverity = { high: 0, medium: 0, low: 0 };
+
     for (const r of reports) {
-      byType[r.type] = (byType[r.type] || 0) + 1;
+      const cat = r.type || r.category || 'General';
+      if (!categoryMap[cat]) {
+        categoryMap[cat] = { category: cat, total: 0, resolved: 0 };
+      }
+      categoryMap[cat].total++;
+      if (r.status === 'resolved') {
+        categoryMap[cat].resolved++;
+      }
+
+      byType[cat] = (byType[cat] || 0) + 1;
       const s = (r.severity || 'medium').toLowerCase();
       if (bySeverity[s] !== undefined) bySeverity[s]++;
       else bySeverity.medium++;
     }
 
+    const categoryBreakdown = Object.values(categoryMap);
+
     return res.json({
-      total: reports.length,
+      total: totalAssigned,
+      totalAssigned,
+      resolvedCount,
+      avgResolutionHours,
+      slaComplianceRate,
+      categoryBreakdown,
       byType,
-      bySeverity,
-      slaComplianceRate: '94.2%',
-      resolvedCount: reports.filter(r => r.status === 'resolved').length
+      bySeverity
     });
   } catch (err) {
     console.error('[DeptAdmin API] Analytics error:', err);

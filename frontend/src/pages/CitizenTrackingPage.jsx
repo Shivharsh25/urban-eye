@@ -24,70 +24,6 @@ import { subscribeToDetections } from '../api/socket';
 import { useLanguage } from '../context/LanguageContext';
 import DetectionModal from '../components/DetectionModal';
 
-// Seed items matching the exact screenshot
-const SEED_REPORTS = [
-  {
-    id: 'UE-7842',
-    displayId: '#UE-7842',
-    date: 'Oct 28, 2026',
-    imageUrl: '/test_real_pothole.jpg',
-    categoryKey: 'roads',
-    categoryTitle: 'Roads & Potholes',
-    description: 'Large pothole causing traffic.',
-    location: 'Sector 62, Noida',
-    status: 'in_progress', // 'in_progress' | 'resolved' | 'under_review'
-    lastUpdate: '2 hours ago',
-    coordinates: { lat: 28.6280, lng: 77.3649 },
-    address: 'Sector 62, Noida, Uttar Pradesh',
-    className: 'Pothole'
-  },
-  {
-    id: 'UE-7819',
-    displayId: '#UE-7819',
-    date: 'Oct 26, 2026',
-    imageUrl: '/test_real_garbage.jpg',
-    categoryKey: 'garbage',
-    categoryTitle: 'Garbage & Waste',
-    description: 'Garbage not collected for 3 days.',
-    location: 'Block A, Sector 61',
-    status: 'resolved',
-    lastUpdate: 'Yesterday',
-    coordinates: { lat: 28.6040, lng: 77.3670 },
-    address: 'Block A, Sector 61, Noida, Uttar Pradesh',
-    className: 'Garbage'
-  },
-  {
-    id: 'UE-7798',
-    displayId: '#UE-7798',
-    date: 'Oct 24, 2026',
-    imageUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb18615f3?w=600&auto=format&fit=crop&q=80',
-    categoryKey: 'water',
-    categoryTitle: 'Water & Leaks',
-    description: 'Water leakage near main road.',
-    location: 'Sector 63, Noida',
-    status: 'in_progress',
-    lastUpdate: '2 days ago',
-    coordinates: { lat: 28.6255, lng: 77.3820 },
-    address: 'Sector 63, Noida, Uttar Pradesh',
-    className: 'Water Leakage'
-  },
-  {
-    id: 'UE-7765',
-    displayId: '#UE-7765',
-    date: 'Oct 22, 2026',
-    imageUrl: 'https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=600&auto=format&fit=crop&q=80',
-    categoryKey: 'lighting',
-    categoryTitle: 'Lighting',
-    description: 'Street light not working.',
-    location: 'Sector 62, Noida',
-    status: 'under_review',
-    lastUpdate: '4 days ago',
-    coordinates: { lat: 28.6289, lng: 77.3688 },
-    address: 'Sector 62, Noida, Uttar Pradesh',
-    className: 'Street Light Outage'
-  }
-];
-
 export default function CitizenTrackingPage() {
   const { t } = useLanguage();
   const [reports, setReports] = useState([]);
@@ -106,6 +42,7 @@ export default function CitizenTrackingPage() {
     } catch (err) {
       console.error('[My Tracking] Fetch error:', err);
       setError('Failed to fetch live reports.');
+      setReports([]);
     } finally {
       setLoading(false);
     }
@@ -211,22 +148,14 @@ export default function CitizenTrackingPage() {
     });
   }, [reports]);
 
-  // Combined list: server reports first, followed by seed reports
-  const allCombinedReports = useMemo(() => {
-    if (normalizedServerReports.length === 0) {
-      return SEED_REPORTS;
-    }
-    // Filter out duplicate IDs if any
-    const serverIds = new Set(normalizedServerReports.map(r => r.displayId));
-    const remainingSeeds = SEED_REPORTS.filter(s => !serverIds.has(s.displayId));
-    return [...normalizedServerReports, ...remainingSeeds];
-  }, [normalizedServerReports]);
+  // Real user reports from server
+  const allCombinedReports = normalizedServerReports;
 
-  // Calculate metrics
-  const totalReportsCount = Math.max(allCombinedReports.length, 6);
-  const inProgressCount = allCombinedReports.filter(r => r.status === 'in_progress').length || 3;
-  const resolvedCount = allCombinedReports.filter(r => r.status === 'resolved').length || 2;
-  const underReviewCount = allCombinedReports.filter(r => r.status === 'under_review').length || 1;
+  // Calculate metrics from real tracked reports
+  const totalReportsCount = allCombinedReports.length;
+  const inProgressCount = allCombinedReports.filter(r => r.status === 'in_progress').length;
+  const resolvedCount = allCombinedReports.filter(r => r.status === 'resolved').length;
+  const underReviewCount = allCombinedReports.filter(r => r.status === 'under_review' || r.status === 'new').length;
 
   // Filtered by tab and search
   const displayedReports = useMemo(() => {

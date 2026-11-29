@@ -112,6 +112,95 @@ router.get('/stats', async (req, res) => {
     const pendingCount = statusCounts.new + statusCounts.assigned;
     const needsReviewCount = statusCounts.needs_review;
 
+    // Calculate time-series trends for 7d, 30d, month based on actual detections
+    const now = new Date();
+    
+    // Helper to format short date e.g. "Nov 28"
+    const formatShortDate = (d) => {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${months[d.getMonth()]} ${d.getDate()}`;
+    };
+
+    // 1. Last 7 Days (day-by-day)
+    const last7DaysLabels = [];
+    const last7DaysSubmitted = [];
+    const last7DaysResolved = [];
+    for (let i = 6; i >= 0; i--) {
+      const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 0, 0, 0);
+      const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 23, 59, 59, 999);
+      last7DaysLabels.push(formatShortDate(dayStart));
+
+      const subCount = detections.filter(d => {
+        const t = new Date(d.createdAt).getTime();
+        return t >= dayStart.getTime() && t <= dayEnd.getTime();
+      }).length;
+      last7DaysSubmitted.push(subCount);
+
+      const resCount = detections.filter(d => {
+        if (d.status !== 'resolved') return false;
+        const resTime = d.resolutionProof?.verifiedAt 
+          ? new Date(d.resolutionProof.verifiedAt).getTime()
+          : (d.resolutionProof?.resolvedAt ? new Date(d.resolutionProof.resolvedAt).getTime() : new Date(d.updatedAt).getTime());
+        return resTime >= dayStart.getTime() && resTime <= dayEnd.getTime();
+      }).length;
+      last7DaysResolved.push(resCount);
+    }
+
+    // 2. Last 30 Days (4 weekly buckets)
+    const last30DaysLabels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+    const last30DaysSubmitted = [0, 0, 0, 0];
+    const last30DaysResolved = [0, 0, 0, 0];
+    for (let w = 0; w < 4; w++) {
+      const wStart = new Date(now.getTime() - (4 - w) * 7 * 24 * 60 * 60 * 1000);
+      const wEnd = new Date(now.getTime() - (3 - w) * 7 * 24 * 60 * 60 * 1000);
+
+      last30DaysSubmitted[w] = detections.filter(d => {
+        const t = new Date(d.createdAt).getTime();
+        return t >= wStart.getTime() && t < wEnd.getTime();
+      }).length;
+
+      last30DaysResolved[w] = detections.filter(d => {
+        if (d.status !== 'resolved') return false;
+        const resTime = d.resolutionProof?.verifiedAt 
+          ? new Date(d.resolutionProof.verifiedAt).getTime()
+          : (d.resolutionProof?.resolvedAt ? new Date(d.resolutionProof.resolvedAt).getTime() : new Date(d.updatedAt).getTime());
+        return resTime >= wStart.getTime() && resTime < wEnd.getTime();
+      }).length;
+    }
+
+    // 3. This Month (5 intervals: 1-7th, 8-14th, 15-21st, 22-28th, 29-end)
+    const monthLabels = ['1-7th', '8-14th', '15-21st', '22-28th', '29-31st'];
+    const monthSubmitted = [0, 0, 0, 0, 0];
+    const monthResolved = [0, 0, 0, 0, 0];
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const ranges = [
+      [new Date(y, m, 1), new Date(y, m, 7, 23, 59, 59)],
+      [new Date(y, m, 8), new Date(y, m, 14, 23, 59, 59)],
+      [new Date(y, m, 15), new Date(y, m, 21, 23, 59, 59)],
+      [new Date(y, m, 22), new Date(y, m, 28, 23, 59, 59)],
+      [new Date(y, m, 29), new Date(y, m + 1, 0, 23, 59, 59)]
+    ];
+    ranges.forEach((rng, idx) => {
+      monthSubmitted[idx] = detections.filter(d => {
+        const t = new Date(d.createdAt).getTime();
+        return t >= rng[0].getTime() && t <= rng[1].getTime();
+      }).length;
+      monthResolved[idx] = detections.filter(d => {
+        if (d.status !== 'resolved') return false;
+        const resTime = d.resolutionProof?.verifiedAt 
+          ? new Date(d.resolutionProof.verifiedAt).getTime()
+          : (d.resolutionProof?.resolvedAt ? new Date(d.resolutionProof.resolvedAt).getTime() : new Date(d.updatedAt).getTime());
+        return resTime >= rng[0].getTime() && resTime <= rng[1].getTime();
+      }).length;
+    });
+
+    const trends = {
+      '7d': { labels: last7DaysLabels, submitted: last7DaysSubmitted, resolved: last7DaysResolved },
+      '30d': { labels: last30DaysLabels, submitted: last30DaysSubmitted, resolved: last30DaysResolved },
+      'month': { labels: monthLabels, submitted: monthSubmitted, resolved: monthResolved }
+    };
+
     return res.json({
       success: true,
       reports: {
@@ -137,6 +226,7 @@ router.get('/stats', async (req, res) => {
       },
       departmentBreakdown,
       flaggedReports,
+      trends,
       metrics: {
         totalReports,
         totalDepartments: departments.length,

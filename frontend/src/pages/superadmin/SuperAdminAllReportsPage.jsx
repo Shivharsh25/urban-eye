@@ -21,80 +21,6 @@ import {
   AlertTriangle
 } from 'lucide-react';
 
-// Fallback sample reports matching the executive screenshot
-const DEFAULT_SAMPLE_REPORTS = [
-  {
-    _id: 'rep-1',
-    id: 'F197794D',
-    category: 'pothole',
-    type: 'pothole',
-    confidence: 0.78,
-    assignedDepartment: 'Roads & Public Works Department',
-    departmentId: 'roads-dept',
-    address: 'Maharajganj, Maharajganj, Uttar Pradesh',
-    status: 'pending',
-    createdAt: new Date('2026-11-03T10:15:00').toISOString(),
-    imageUrl: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=600&q=80',
-    needsReview: false
-  },
-  {
-    _id: 'rep-2',
-    id: '607C2C05',
-    category: 'garbage',
-    type: 'garbage',
-    confidence: 0.81,
-    assignedDepartment: 'Sanitation & Solid Waste Department',
-    departmentId: 'sanitation-dept',
-    address: 'Knowledge Park II, Greater Noida, UP',
-    status: 'pending',
-    createdAt: new Date('2026-10-14T09:30:00').toISOString(),
-    imageUrl: 'https://images.unsplash.com/photo-1605600659908-0ef719419d41?auto=format&fit=crop&w=600&q=80',
-    needsReview: false
-  },
-  {
-    _id: 'rep-3',
-    id: '325FEB70',
-    category: 'pothole',
-    type: 'pothole',
-    confidence: 0.77,
-    assignedDepartment: 'Roads & Public Works Department',
-    departmentId: 'roads-dept',
-    address: 'Delta 1, Sector 20, Greater Noida',
-    status: 'pending',
-    createdAt: new Date('2026-10-11T14:20:00').toISOString(),
-    imageUrl: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=600&q=80',
-    needsReview: false
-  },
-  {
-    _id: 'rep-4',
-    id: 'CD9342CA',
-    category: 'garbage',
-    type: 'garbage',
-    confidence: 0.75,
-    assignedDepartment: 'Sanitation & Solid Waste Department',
-    departmentId: 'sanitation-dept',
-    address: 'New Delhi Municipal Area, Central Zone',
-    status: 'pending',
-    createdAt: new Date('2026-10-11T12:00:00').toISOString(),
-    imageUrl: 'https://images.unsplash.com/photo-1605600659908-0ef719419d41?auto=format&fit=crop&w=600&q=80',
-    needsReview: false
-  },
-  {
-    _id: 'rep-5',
-    id: '981D4F7A',
-    category: 'pothole',
-    type: 'pothole',
-    confidence: 0.71,
-    assignedDepartment: 'Roads & Public Works Department',
-    departmentId: 'roads-dept',
-    address: 'Dadri Road, Barola, Noida, UP',
-    status: 'pending',
-    createdAt: new Date('2026-10-11T11:45:00').toISOString(),
-    imageUrl: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=600&q=80',
-    needsReview: false
-  }
-];
-
 export default function SuperAdminAllReportsPage() {
   const [searchParams] = useSearchParams();
 
@@ -130,17 +56,12 @@ export default function SuperAdminAllReportsPage() {
         client.get('/api/super-admin/departments')
       ]);
 
-      const serverReports = repRes.data.reports || [];
+      setReports(repRes.data.reports || []);
       setDepartments(deptRes.data.departments || []);
-
-      if (serverReports.length > 0) {
-        setReports(serverReports);
-      } else {
-        setReports(DEFAULT_SAMPLE_REPORTS);
-      }
     } catch (err) {
       console.error('Failed to load reports:', err);
-      setReports(DEFAULT_SAMPLE_REPORTS);
+      setError('Could not retrieve reports from database.');
+      setReports([]);
     } finally {
       setLoading(false);
     }

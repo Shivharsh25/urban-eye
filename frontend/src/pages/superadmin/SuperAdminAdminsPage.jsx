@@ -9,42 +9,6 @@ import {
   CheckCircle2
 } from 'lucide-react';
 
-// Fallback sample administrators matching the screenshot for resilience
-const DEFAULT_SAMPLE_ADMINS = [
-  {
-    _id: 'sample-admin-1',
-    name: 'Assistant Engineer Test',
-    email: 'applicant.test.1793738834145@noida.gov',
-    departmentName: 'Roads & Public Works Department',
-    status: 'active',
-    createdAt: new Date('2026-11-04T00:00:00').toISOString()
-  },
-  {
-    _id: 'sample-admin-2',
-    name: 'Sunita Sharma (Sanitation Lead)',
-    email: 'sanitation.admin@urbaneye.local',
-    departmentName: 'Sanitation & Solid Waste Department',
-    status: 'active',
-    createdAt: new Date('2026-11-04T00:00:00').toISOString()
-  },
-  {
-    _id: 'sample-admin-3',
-    name: 'Rajesh Mehra (PWD Chief)',
-    email: 'roads.admin@urbaneye.local',
-    departmentName: 'Roads & Public Works Department',
-    status: 'active',
-    createdAt: new Date('2026-11-04T00:00:00').toISOString()
-  },
-  {
-    _id: 'sample-admin-4',
-    name: 'shivharsh86017',
-    email: 'shivharsh86017@gmail.com',
-    departmentName: 'Roads & Public Works Department',
-    status: 'active',
-    createdAt: new Date('2026-10-02T00:00:00').toISOString()
-  }
-];
-
 export default function SuperAdminAdminsPage() {
   const [admins, setAdmins] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,15 +20,11 @@ export default function SuperAdminAdminsPage() {
       setLoading(true);
       setError(null);
       const res = await client.get('/api/super-admin/admins');
-      const serverAdmins = res.data.admins || [];
-      if (serverAdmins.length > 0) {
-        setAdmins(serverAdmins);
-      } else {
-        setAdmins(DEFAULT_SAMPLE_ADMINS);
-      }
+      setAdmins(res.data.admins || []);
     } catch (err) {
       console.error('Failed to load admins:', err);
-      setAdmins(DEFAULT_SAMPLE_ADMINS);
+      setError('Could not load department administrators.');
+      setAdmins([]);
     } finally {
       setLoading(false);
     }
@@ -83,12 +43,9 @@ export default function SuperAdminAdminsPage() {
     }
 
     try {
-      if (adminUser._id && !adminUser._id.startsWith('sample-')) {
-        await client.patch(`/api/super-admin/admins/${adminUser._id}/status`, { status: nextStatus });
-        fetchAdmins();
-      } else {
-        setAdmins(prev => prev.map(a => a._id === adminUser._id ? { ...a, status: nextStatus } : a));
-      }
+      const targetId = adminUser._id || adminUser.id;
+      await client.patch(`/api/super-admin/admins/${targetId}/status`, { status: nextStatus });
+      fetchAdmins();
     } catch (err) {
       alert(err.response?.data?.error || `Failed to ${actionText.toLowerCase()} administrator.`);
     }

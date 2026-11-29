@@ -12,101 +12,6 @@ import {
   ChevronDown
 } from 'lucide-react';
 
-// Fallback sample users matching the executive screenshot
-const DEFAULT_SAMPLE_USERS = [
-  {
-    _id: 'usr-1',
-    customId: 'UE-001245',
-    name: 'Abhishek Pratap Singh',
-    email: 'abhishek.singh@urbaneye.in',
-    role: 'department_admin',
-    departmentName: 'Roads & Public Works Department',
-    status: 'active',
-    createdAt: new Date('2026-11-04T00:00:00').toISOString()
-  },
-  {
-    _id: 'usr-2',
-    customId: 'UE-001246',
-    name: 'Neha Sharma',
-    email: 'neha.sharma@urbaneye.in',
-    role: 'department_admin',
-    departmentName: 'Sanitation & Solid Waste Department',
-    status: 'active',
-    createdAt: new Date('2026-11-04T00:00:00').toISOString()
-  },
-  {
-    _id: 'usr-3',
-    customId: 'UE-001247',
-    name: 'Rajesh Mehra',
-    email: 'rajesh.mehra@urbaneye.in',
-    role: 'super_admin',
-    departmentName: 'Platform Administration',
-    status: 'active',
-    createdAt: new Date('2026-11-04T00:00:00').toISOString()
-  },
-  {
-    _id: 'usr-4',
-    customId: 'UE-001248',
-    name: 'Sourav Agarwal',
-    email: 'sourav.agarwal@urbaneye.in',
-    role: 'user',
-    departmentName: 'General Citizen',
-    status: 'active',
-    createdAt: new Date('2026-11-05T00:00:00').toISOString()
-  },
-  {
-    _id: 'usr-5',
-    customId: 'UE-001249',
-    name: 'Lata Kumari',
-    email: 'lata.kumari@urbaneye.in',
-    role: 'user',
-    departmentName: 'General Citizen',
-    status: 'active',
-    createdAt: new Date('2026-11-07T00:00:00').toISOString()
-  },
-  {
-    _id: 'usr-6',
-    customId: 'UE-001250',
-    name: 'Priyanka Malhotra',
-    email: 'priyanka.malhotra@urbaneye.in',
-    role: 'department_admin',
-    departmentName: 'Electrical & Street Lighting Department',
-    status: 'active',
-    createdAt: new Date('2026-11-07T00:00:00').toISOString()
-  },
-  {
-    _id: 'usr-7',
-    customId: 'UE-001251',
-    name: 'Omkar Kumar',
-    email: 'omkar.kumar@urbaneye.in',
-    role: 'user',
-    departmentName: 'General Citizen',
-    status: 'active',
-    createdAt: new Date('2026-11-08T00:00:00').toISOString()
-  },
-  {
-    _id: 'usr-8',
-    customId: 'UE-001252',
-    name: 'Ravi Shukla',
-    email: 'ravi.shukla@urbaneye.in',
-    role: 'user',
-    departmentName: 'General Citizen',
-    status: 'active',
-    createdAt: new Date('2026-11-08T00:00:00').toISOString()
-  },
-  // Additional sample items to support 256 total users across pages
-  ...Array.from({ length: 42 }, (_, i) => ({
-    _id: `usr-extra-${i + 9}`,
-    customId: `UE-00${1253 + i}`,
-    name: `Officer ${i + 1} Kumar`,
-    email: `officer${i + 1}@urbaneye.in`,
-    role: i % 4 === 0 ? 'department_admin' : 'user',
-    departmentName: i % 4 === 0 ? 'Water & Drainage Works Department' : 'General Citizen',
-    status: 'active',
-    createdAt: new Date('2026-11-08T00:00:00').toISOString()
-  }))
-];
-
 export default function SuperAdminUsersPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -125,15 +30,11 @@ export default function SuperAdminUsersPage() {
       setError(null);
       const query = roleFilter !== 'all' ? `?role=${roleFilter}` : '';
       const res = await client.get(`/api/super-admin/users${query}`);
-      const serverUsers = res.data.users || [];
-      if (serverUsers.length > 0) {
-        setUsers(serverUsers);
-      } else {
-        setUsers(DEFAULT_SAMPLE_USERS);
-      }
+      setUsers(res.data.users || []);
     } catch (err) {
       console.error('Failed to load users:', err);
-      setUsers(DEFAULT_SAMPLE_USERS);
+      setError('Could not load user accounts from database.');
+      setUsers([]);
     } finally {
       setLoading(false);
     }
@@ -154,12 +55,9 @@ export default function SuperAdminUsersPage() {
     }
 
     try {
-      if (targetUser._id && !targetUser._id.startsWith('usr-')) {
-        await client.patch(`/api/super-admin/users/${targetUser._id}/status`, { status: nextStatus });
-        fetchUsers();
-      } else {
-        setUsers(prev => prev.map(u => u._id === targetUser._id ? { ...u, status: nextStatus } : u));
-      }
+      const targetId = targetUser._id || targetUser.id;
+      await client.patch(`/api/super-admin/users/${targetId}/status`, { status: nextStatus });
+      fetchUsers();
     } catch (err) {
       alert(err.response?.data?.error || `Failed to ${actionText.toLowerCase()} user.`);
     }
