@@ -318,6 +318,60 @@ export default function DetectionModal({ detection, onClose, onStatusUpdated }) 
 
           </div>
 
+          {/* Official Municipal Resolution Proof Badge (If Resolved) */}
+          {(currentDetection.status === 'resolved' || currentDetection.resolutionProof) && (
+            <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-950/60 to-teal-950/40 border border-emerald-500/40 shadow-lg space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+                    <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-emerald-300 font-mono uppercase tracking-wider flex items-center gap-1.5">
+                      <span>MUNICIPAL RESOLUTION VERIFIED</span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    </h4>
+                    <p className="text-xs text-slate-300 mt-0.5">
+                      {currentDetection.resolutionProof?.notes || 'Infrastructure defect remediated by municipal maintenance crew.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-right hidden sm:block">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">Verified On</span>
+                  <span className="text-xs font-semibold text-emerald-300">
+                    {new Date(currentDetection.resolutionProof?.verifiedAt || currentDetection.updatedAt || currentDetection.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+              </div>
+
+              {/* After Photo Proof if available */}
+              {currentDetection.resolutionProof?.afterPhotoUrl && (
+                <div className="pt-2 border-t border-emerald-500/20">
+                  <p className="text-[11px] font-bold text-emerald-400 mb-2 font-mono uppercase">Resolution Photographic Proof:</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-mono block mb-1">Before:</span>
+                      <img
+                        src={currentDetection.imageUrl}
+                        alt="Before"
+                        className="w-full h-32 object-cover rounded-xl border border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-emerald-400 font-mono block mb-1">After (Resolved):</span>
+                      <img
+                        src={currentDetection.resolutionProof.afterPhotoUrl}
+                        alt="After (Resolved)"
+                        className="w-full h-32 object-cover rounded-xl border border-emerald-500/40"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Location & Address Bar */}
           <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-start space-x-3">

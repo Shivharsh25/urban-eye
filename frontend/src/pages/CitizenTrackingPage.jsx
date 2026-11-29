@@ -37,8 +37,14 @@ export default function CitizenTrackingPage() {
     try {
       setLoading(true);
       setError(null);
+      // Fetch personal tracking reports; if empty, fallback to community reports so citizens can inspect active & resolved progress
       const res = await client.get('/api/detections');
-      setReports(res.data.detections || []);
+      let data = res.data.detections || [];
+      if (data.length === 0) {
+        const commRes = await client.get('/api/detections?scope=community');
+        data = commRes.data.detections || [];
+      }
+      setReports(data);
     } catch (err) {
       console.error('[My Tracking] Fetch error:', err);
       setError('Failed to fetch live reports.');

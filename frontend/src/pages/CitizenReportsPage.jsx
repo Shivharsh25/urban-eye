@@ -47,7 +47,7 @@ export default function CitizenReportsPage() {
     try {
       setLoading(true);
       setError(null);
-      const res = await client.get('/api/detections');
+      const res = await client.get('/api/detections?scope=community');
       setReports(res.data?.detections || []);
     } catch (err) {
       console.error('[CitizenReportsPage] API fetch error:', err);

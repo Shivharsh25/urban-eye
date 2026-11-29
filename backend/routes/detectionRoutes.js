@@ -460,7 +460,9 @@ router.get('/detections', requireAuth, async (req, res) => {
     const user = req.user;
     let query = {};
 
-    if (user.role === 'super_admin' || user.role === 'admin' || req.query.scope === 'community' || req.query.community === 'true') {
+    const isCommunity = req.query.scope === 'community' || req.query.community === 'true';
+
+    if (user.role === 'super_admin' || user.role === 'admin' || isCommunity) {
       if (req.query.type) query.type = req.query.type;
       if (req.query.severity) query.severity = req.query.severity;
       if (req.query.status) query.status = req.query.status;
@@ -475,11 +477,15 @@ router.get('/detections', requireAuth, async (req, res) => {
       if (req.query.severity) query.severity = req.query.severity;
       if (req.query.status) query.status = req.query.status;
     } else {
-      // Citizen only sees reports they participated in
+      // Citizen personal reports query: match candidate IDs (UUID id, ObjectId _id, or email)
+      const candidateIds = [user.id, user._id ? user._id.toString() : null, user.email].filter(Boolean);
       query.$or = [
-        { submittedBy: user.id },
-        { reporterIds: user.id }
+        { submittedBy: { $in: candidateIds } },
+        { reporterIds: { $in: candidateIds } }
       ];
+      if (req.query.type) query.type = req.query.type;
+      if (req.query.severity) query.severity = req.query.severity;
+      if (req.query.status) query.status = req.query.status;
     }
 
     const detections = await Detection.find(query).sort({ createdAt: -1 });
