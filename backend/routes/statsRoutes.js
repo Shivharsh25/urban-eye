@@ -20,17 +20,23 @@ router.get('/summary', requireAuth, requireAdmin, async (req, res) => {
 });
 
 /**
- * GET /api/stats/public-summary
- * Publicly accessible stats for the login page
+ * GET /api/stats/public-summary & /api/stats/overview
+ * Real-time publicly accessible metrics for login & landing portal
  */
-router.get('/public-summary', async (req, res) => {
+router.get(['/public-summary', '/overview'], async (req, res) => {
   try {
-    const summary = await db.getStatsSummary();
-    const activeCitizens = await db.User.find({ role: 'user' });
+    const [citizensCount, resolvedCount, totalCount] = await Promise.all([
+      db.User.countDocuments({ role: { $in: ['user', 'citizen'] } }),
+      db.Detection.countDocuments({ status: 'resolved' }),
+      db.Detection.countDocuments()
+    ]);
     
     return res.json({
-      activeCitizens: activeCitizens.length,
-      issuesResolved: summary.statusCounts.resolved,
+      activeCitizens: citizensCount,
+      activeUsers: citizensCount,
+      issuesResolved: resolvedCount,
+      resolvedCount: resolvedCount,
+      totalReports: totalCount
     });
   } catch (err) {
     console.error('[Stats API] Public summary error:', err);

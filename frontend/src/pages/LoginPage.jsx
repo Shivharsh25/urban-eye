@@ -42,27 +42,35 @@ export default function LoginPage() {
   const [confirmationResult, setConfirmationResult] = useState(null);
   const [otpSuccessMsg, setOtpSuccessMsg] = useState(null);
 
-  // Platform stats (Default to 24 & 3 exactly matching previous screenshot)
+  // Platform stats (Loaded in real-time from database)
   const [stats, setStats] = useState({
-    activeCitizens: '24',
-    issuesResolved: '3'
+    activeCitizens: '...',
+    issuesResolved: '...'
   });
 
   useEffect(() => {
+    let mounted = true;
     async function fetchStats() {
       try {
-        const res = await api.get('/api/stats/overview');
-        if (res.data) {
+        const res = await api.get('/api/stats/public-summary');
+        if (mounted && res.data) {
+          const citizens = res.data.activeCitizens ?? res.data.activeUsers ?? 0;
+          const resolved = res.data.issuesResolved ?? res.data.resolvedCount ?? 0;
           setStats({
-            activeCitizens: res.data.activeUsers ? String(res.data.activeUsers) : '24',
-            issuesResolved: res.data.resolvedCount ? String(res.data.resolvedCount) : '3'
+            activeCitizens: String(citizens),
+            issuesResolved: String(resolved)
           });
         }
       } catch (err) {
-        // Fallback default
+        console.warn('Failed to fetch public stats:', err);
       }
     }
     fetchStats();
+    const interval = setInterval(fetchStats, 15000);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const handleCitizenSubmit = async (e) => {
