@@ -38,11 +38,11 @@ export default function DeptAdminNotificationsPage() {
       
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-black text-white tracking-tight flex items-center space-x-2">
-          <Bell className="w-6 h-6 text-teal-400" />
+        <h1 className="text-2xl font-black text-[#0B2027] tracking-tight flex items-center space-x-2">
+          <Bell className="w-6 h-6 text-[#00897B]" />
           <span>Department Priority Notifications</span>
         </h1>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-slate-500 mt-1">
           Escalations, critical civic alerts, and automated SLA warnings.
         </p>
       </div>
@@ -58,26 +58,26 @@ export default function DeptAdminNotificationsPage() {
               key={item.id}
               className={`p-5 rounded-2xl border transition-all ${
                 isUrgent
-                  ? 'bg-rose-950/20 border-rose-900/50 hover:border-rose-700'
+                  ? 'bg-rose-50/70 border-rose-200 hover:border-rose-300 shadow-xs shadow-rose-900/5'
                   : isSLA
-                  ? 'bg-amber-950/20 border-amber-900/50 hover:border-amber-700'
-                  : 'bg-[#082027] border-teal-950 hover:border-teal-800'
+                  ? 'bg-amber-50/70 border-amber-200 hover:border-amber-300 shadow-xs shadow-amber-900/5'
+                  : 'bg-white border-[#D5EFEA] hover:border-[#00897B]/40 shadow-xs shadow-teal-900/5'
               }`}
             >
               <div className="flex items-start justify-between mb-2">
                 <div className="flex items-center space-x-2.5">
                   {isUrgent ? (
-                    <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0" />
+                    <ShieldAlert className="w-5 h-5 text-rose-600 shrink-0" />
                   ) : isSLA ? (
-                    <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+                    <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
                   ) : (
-                    <Info className="w-5 h-5 text-teal-400 shrink-0" />
+                    <Info className="w-5 h-5 text-[#00897B] shrink-0" />
                   )}
-                  <h3 className="text-sm font-bold text-white">{item.title}</h3>
+                  <h3 className="text-sm font-bold text-[#0B2027]">{item.title}</h3>
                 </div>
-                <span className="text-[10px] text-slate-400 font-mono">{item.time}</span>
+                <span className="text-[10px] text-slate-500 font-mono">{item.time}</span>
               </div>
-              <p className="text-xs text-slate-300 ml-7 leading-relaxed">{item.desc}</p>
+              <p className="text-xs text-slate-600 ml-7 leading-relaxed">{item.desc}</p>
             </div>
           );
         })}

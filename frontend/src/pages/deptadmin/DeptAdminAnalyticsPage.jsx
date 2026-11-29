@@ -50,18 +50,18 @@ export default function DeptAdminAnalyticsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight flex items-center space-x-2">
-            <BarChart3 className="w-6 h-6 text-teal-400" />
+          <h1 className="text-2xl font-black text-[#0B2027] tracking-tight flex items-center space-x-2">
+            <BarChart3 className="w-6 h-6 text-[#00897B]" />
             <span>Department SLA & Resolution Analytics</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Performance indicators, SLA compliance percentages, and issue category resolution breakdown.
           </p>
         </div>
 
         <button
           onClick={fetchAnalytics}
-          className="p-2.5 rounded-xl bg-[#082027] border border-teal-900/60 text-slate-300 hover:text-white"
+          className="p-2.5 rounded-xl bg-white border border-[#D5EFEA] text-[#005C66] hover:bg-[#F2FBF9] hover:text-[#0B2027] shadow-xs transition-colors"
           title="Refresh"
         >
           <RefreshCw className="w-4 h-4" />
@@ -70,35 +70,35 @@ export default function DeptAdminAnalyticsPage() {
 
       {/* Analytics KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#082027] border border-teal-950 p-5 rounded-2xl">
+        <div className="bg-white border border-[#D5EFEA] p-5 rounded-2xl shadow-xs shadow-teal-900/5">
           <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Total Assigned</span>
-          <div className="text-3xl font-black text-white">{analytics?.totalAssigned || 0}</div>
-          <div className="text-xs text-slate-400 mt-1">All time complaints</div>
+          <div className="text-3xl font-black text-[#0B2027]">{analytics?.totalAssigned || 0}</div>
+          <div className="text-xs text-slate-500 mt-1">All time complaints</div>
         </div>
 
-        <div className="bg-[#082027] border border-teal-950 p-5 rounded-2xl">
+        <div className="bg-white border border-[#D5EFEA] p-5 rounded-2xl shadow-xs shadow-teal-900/5">
           <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Resolved Successfully</span>
-          <div className="text-3xl font-black text-emerald-400">{analytics?.resolvedCount || 0}</div>
-          <div className="text-xs text-slate-400 mt-1">Verified with proof</div>
+          <div className="text-3xl font-black text-emerald-600">{analytics?.resolvedCount || 0}</div>
+          <div className="text-xs text-slate-500 mt-1">Verified with proof</div>
         </div>
 
-        <div className="bg-[#082027] border border-teal-950 p-5 rounded-2xl">
+        <div className="bg-white border border-[#D5EFEA] p-5 rounded-2xl shadow-xs shadow-teal-900/5">
           <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Avg Resolution Time</span>
-          <div className="text-3xl font-black text-sky-400">{analytics?.avgResolutionHours || 14.5} <span className="text-sm font-normal text-slate-400">hours</span></div>
-          <div className="text-xs text-slate-400 mt-1">From triage to fix</div>
+          <div className="text-3xl font-black text-sky-600">{analytics?.avgResolutionHours || 14.5} <span className="text-sm font-normal text-slate-500">hours</span></div>
+          <div className="text-xs text-slate-500 mt-1">From triage to fix</div>
         </div>
 
-        <div className="bg-[#082027] border border-teal-950 p-5 rounded-2xl">
+        <div className="bg-white border border-[#D5EFEA] p-5 rounded-2xl shadow-xs shadow-teal-900/5">
           <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">SLA Compliance</span>
-          <div className="text-3xl font-black text-teal-300">{analytics?.slaComplianceRate || 96}%</div>
-          <div className="text-xs text-emerald-400 mt-1 font-semibold">&uarr; Above benchmark</div>
+          <div className="text-3xl font-black text-[#00897B]">{analytics?.slaComplianceRate || 96}%</div>
+          <div className="text-xs text-emerald-600 mt-1 font-semibold">&uarr; Above benchmark</div>
         </div>
       </div>
 
       {/* Category Breakdown */}
-      <div className="bg-[#082027] border border-teal-950 rounded-2xl p-6 shadow-xl">
-        <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center space-x-2">
-          <Layers className="w-4 h-4 text-teal-400" />
+      <div className="bg-white border border-[#D5EFEA] rounded-2xl p-6 shadow-xs shadow-teal-900/5">
+        <h2 className="text-sm font-bold text-[#0B2027] uppercase tracking-wider mb-4 flex items-center space-x-2">
+          <Layers className="w-4 h-4 text-[#00897B]" />
           <span>Category Resolution Efficiency</span>
         </h2>
 
@@ -111,16 +111,16 @@ export default function DeptAdminAnalyticsPage() {
             breakdown.map((item, idx) => {
               const percent = item.total > 0 ? Math.round((item.resolved / item.total) * 100) : 0;
               return (
-                <div key={idx} className="bg-[#06181D] border border-teal-950 rounded-xl p-4">
+                <div key={idx} className="bg-[#F8FCFB] border border-[#D5EFEA] rounded-xl p-4">
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-xs font-bold text-white">{item.category}</span>
-                    <span className="text-xs font-mono text-teal-300">
+                    <span className="text-xs font-bold text-[#0B2027]">{item.category}</span>
+                    <span className="text-xs font-mono text-[#00897B]">
                       {item.resolved} / {item.total} ({percent}%)
                     </span>
                   </div>
-                  <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+                  <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-emerald-500 rounded-full"
+                      className="h-full bg-gradient-to-r from-[#00897B] to-emerald-500 rounded-full"
                       style={{ width: `${percent}%` }}
                     />
                   </div>

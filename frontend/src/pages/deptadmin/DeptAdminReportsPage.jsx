@@ -80,26 +80,27 @@ export default function DeptAdminReportsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight flex items-center space-x-2">
-            <FileText className="w-6 h-6 text-teal-400" />
+          <h1 className="text-2xl font-black text-[#0B2027] tracking-tight flex items-center space-x-2">
+            <FileText className="w-6 h-6 text-[#00897B]" />
             <span>Assigned Department Reports</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Complaints auto-routed to your department by AI detection and citizen submissions.
           </p>
         </div>
 
         <button
           onClick={fetchReports}
-          className="p-2.5 rounded-xl bg-[#082027] border border-teal-900/60 text-slate-300 hover:text-white"
+          className="inline-flex items-center space-x-2 px-3.5 sm:px-4 py-2 rounded-xl bg-white border border-[#CEE7E2] hover:bg-[#F2FBF9] text-[#053B42] text-xs font-semibold transition-all shadow-xs cursor-pointer active:scale-95"
           title="Refresh"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className="w-3.5 h-3.5 text-[#005C66]" />
+          <span>Refresh</span>
         </button>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#082027] p-3 rounded-2xl border border-teal-950">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-[#D5EFEA] shadow-xs">
         
         {/* Status Filters */}
         <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 sm:pb-0">
@@ -113,10 +114,10 @@ export default function DeptAdminReportsPage() {
             <button
               key={tab.id}
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                 statusFilter === tab.id
-                  ? 'bg-gradient-to-r from-[#005C66] to-[#00897B] text-white shadow-sm font-bold'
-                  : 'text-slate-400 hover:text-white hover:bg-[#06181D]'
+                  ? 'bg-[#003840] text-white shadow-xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-[#F2FBF9]'
               }`}
             >
               {tab.label}
@@ -126,13 +127,13 @@ export default function DeptAdminReportsPage() {
 
         {/* Search */}
         <div className="relative min-w-[240px]">
-          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search report ID, category..."
-            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[#06181D] border border-teal-950 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
+            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[#F8FCFB] border border-[#D5EFEA] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#00897B]"
           />
         </div>
       </div>
@@ -143,14 +144,14 @@ export default function DeptAdminReportsPage() {
           Loading assigned reports...
         </div>
       ) : filteredReports.length === 0 ? (
-        <div className="py-16 text-center text-xs text-slate-500 bg-[#082027] border border-teal-950 rounded-2xl">
+        <div className="py-16 text-center text-xs text-slate-500 bg-white border border-[#D5EFEA] rounded-2xl shadow-xs">
           No reports found matching criteria.
         </div>
       ) : (
-        <div className="bg-[#082027] border border-teal-950 rounded-2xl overflow-hidden shadow-xl">
+        <div className="bg-white border border-[#D5EFEA] rounded-2xl overflow-hidden shadow-xs shadow-teal-900/5">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#06181D] text-slate-400 uppercase text-[10px] font-bold tracking-wider border-b border-teal-950">
+              <thead className="bg-[#F4FAF8] text-[#005C66] uppercase text-[10px] font-bold tracking-wider border-b border-[#D5EFEA]">
                 <tr>
                   <th className="py-3.5 px-4">Report ID</th>
                   <th className="py-3.5 px-4">Category & Confidence</th>
@@ -160,50 +161,50 @@ export default function DeptAdminReportsPage() {
                   <th className="py-3.5 px-4 text-right">Quick Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-teal-950/60">
+              <tbody className="divide-y divide-[#E8F5F2]">
                 {filteredReports.map((report) => {
                   const isResolved = report.status === 'resolved';
                   const isInProgress = report.status === 'in_progress';
                   const needsReview = report.needsReview || report.status === 'needs_review';
 
                   return (
-                    <tr key={report._id} className="hover:bg-[#0b2830]/50 transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-bold text-teal-300">
+                    <tr key={report._id} className="hover:bg-[#F2FBF9] transition-colors text-slate-800">
+                      <td className="py-3.5 px-4 font-mono font-bold text-[#00897B]">
                         {report.id || report.reportId || String(report._id).slice(-6)}
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-white">{report.type || report.category}</div>
+                        <div className="font-semibold text-[#0B2027]">{report.type || report.category}</div>
                         <div className="text-[10px] font-mono text-slate-400">
                           {Math.round((report.confidence || 0) * 100)}% conf
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 max-w-[200px] truncate text-slate-300" title={typeof report.address === "string" ? report.address : report.location?.address}>
+                      <td className="py-3.5 px-4 max-w-[200px] truncate text-slate-600" title={typeof report.address === "string" ? report.address : report.location?.address}>
                         {typeof report.address === "string" ? report.address : (report.location?.address || "Location on map")}
                       </td>
 
                       <td className="py-3.5 px-4">
                         {needsReview ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                             Needs Review
                           </span>
                         ) : isResolved ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             Resolved
                           </span>
                         ) : isInProgress ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
                             In Progress
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                             Pending
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4 text-slate-400">
+                      <td className="py-3.5 px-4 text-slate-500">
                         {new Date(report.createdAt).toLocaleDateString()}
                       </td>
 
@@ -212,14 +213,14 @@ export default function DeptAdminReportsPage() {
                           <button
                             onClick={() => handleUpdateStatus(report._id, 'in_progress')}
                             disabled={statusUpdating}
-                            className="px-2.5 py-1 rounded-lg bg-sky-600/30 border border-sky-500/40 text-sky-300 hover:bg-sky-600 hover:text-white text-[11px] font-semibold transition-colors"
+                            className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-[11px] font-semibold transition-colors cursor-pointer"
                           >
                             Dispatch Crew
                           </button>
                         )}
                         <button
                           onClick={() => setSelectedReport(report)}
-                          className="px-2.5 py-1 rounded-lg bg-teal-950 border border-teal-800 text-teal-300 hover:text-white transition-colors"
+                          className="px-2.5 py-1 rounded-lg bg-[#E6F8F5] border border-[#BDEEE7] text-[#00796B] hover:bg-[#005C66] hover:text-white transition-colors cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
@@ -235,16 +236,16 @@ export default function DeptAdminReportsPage() {
 
       {/* INSPECT MODAL */}
       {selectedReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="bg-[#082027] border border-teal-800 rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-teal-900 mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+          <div className="bg-white border border-[#D5EFEA] rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl relative max-h-[90vh] overflow-y-auto text-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E2F1EE] mb-4">
               <div>
-                <span className="text-[10px] font-mono uppercase text-teal-400 font-bold block">
+                <span className="text-[10px] font-mono uppercase text-[#00897B] font-bold block">
                   Report ID: {selectedReport.id || selectedReport.reportId || selectedReport._id}
                 </span>
-                <h2 className="text-lg font-bold text-white">{selectedReport.type || selectedReport.category}</h2>
+                <h2 className="text-lg font-bold text-[#0B2027]">{selectedReport.type || selectedReport.category}</h2>
               </div>
-              <button onClick={() => setSelectedReport(null)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setSelectedReport(null)} className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -254,38 +255,38 @@ export default function DeptAdminReportsPage() {
                 <img
                   src={selectedReport.imageUrl}
                   alt="Issue photo"
-                  className="w-full h-48 object-cover rounded-xl border border-teal-950 bg-black/40"
+                  className="w-full h-48 object-cover rounded-xl border border-[#D5EFEA] bg-slate-100"
                 />
               )}
 
-              <div className="bg-[#06181D] border border-teal-950 rounded-xl p-4 space-y-2">
-                <div className="flex justify-between py-1 border-b border-teal-950">
-                  <span className="text-slate-400">Current Status:</span>
-                  <span className="font-bold uppercase text-teal-300">{selectedReport.status}</span>
+              <div className="bg-[#F8FCFB] border border-[#D5EFEA] rounded-xl p-4 space-y-2">
+                <div className="flex justify-between py-1 border-b border-[#E2F1EE]">
+                  <span className="text-slate-500">Current Status:</span>
+                  <span className="font-bold uppercase text-[#00897B]">{selectedReport.status}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-teal-950">
-                  <span className="text-slate-400">Location:</span>
-                  <span className="text-white text-right max-w-xs">{typeof selectedReport.address === "string" ? selectedReport.address : (selectedReport.location?.address || "GPS")}</span>
+                <div className="flex justify-between py-1 border-b border-[#E2F1EE]">
+                  <span className="text-slate-500">Location:</span>
+                  <span className="text-[#0B2027] font-semibold text-right max-w-xs">{typeof selectedReport.address === "string" ? selectedReport.address : (selectedReport.location?.address || "GPS")}</span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-slate-400">AI Confidence:</span>
-                  <span className="font-mono text-teal-300 font-semibold">{Math.round((selectedReport.confidence || 0) * 100)}%</span>
+                  <span className="text-slate-500">AI Confidence:</span>
+                  <span className="font-mono text-[#00897B] font-semibold">{Math.round((selectedReport.confidence || 0) * 100)}%</span>
                 </div>
               </div>
 
               {/* Status Action Buttons */}
-              <div className="flex items-center justify-end space-x-2 pt-2 border-t border-teal-900">
+              <div className="flex items-center justify-end space-x-2 pt-2 border-t border-[#E2F1EE]">
                 {selectedReport.status !== 'in_progress' && selectedReport.status !== 'resolved' && (
                   <button
                     onClick={() => handleUpdateStatus(selectedReport._id, 'in_progress')}
-                    className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold"
+                    className="px-4 py-2 rounded-xl bg-[#005C66] hover:bg-[#004B53] text-white font-bold transition-all shadow-xs cursor-pointer"
                   >
                     Set In Progress
                   </button>
                 )}
                 <button
                   onClick={() => setSelectedReport(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-[#F2FBF9] text-[#053B42] border border-[#CEE7E2] font-semibold transition-colors cursor-pointer"
                 >
                   Close
                 </button>
@@ -298,4 +299,3 @@ export default function DeptAdminReportsPage() {
     </div>
   );
 }
-
