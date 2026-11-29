@@ -19,49 +19,6 @@ import {
   Leaf
 } from 'lucide-react';
 
-// Fallback initial sample requests matching the executive reference design
-const DEFAULT_SAMPLE_REQUESTS = [
-  {
-    _id: 'sample-1',
-    applicantName: 'Rohan Verma',
-    email: 'rohan.verma@citygov.in',
-    phone: '+91 98765 11221',
-    requestedDepartmentName: 'Roads & Public Works',
-    requestedDepartmentCode: 'ROADS',
-    officialDesignation: 'Assistant Engineer',
-    experienceYears: '5 years',
-    verificationNotes: 'Experience: 5 years | Current Role: Assistant Engineer',
-    createdAt: new Date('2025-10-29T10:24:00').toISOString(),
-    status: 'pending'
-  },
-  {
-    _id: 'sample-2',
-    applicantName: 'Neha Sharma',
-    email: 'neha.sharma@citygov.in',
-    phone: '+91 98765 22332',
-    requestedDepartmentName: 'Sanitation & Solid Waste',
-    requestedDepartmentCode: 'SANITATION',
-    officialDesignation: 'Sanitation Officer',
-    experienceYears: '4 years',
-    verificationNotes: 'Experience: 4 years | Current Role: Sanitation Officer',
-    createdAt: new Date('2025-10-29T11:37:00').toISOString(),
-    status: 'pending'
-  },
-  {
-    _id: 'sample-3',
-    applicantName: 'Amit Jain',
-    email: 'amit.jain@citygov.in',
-    phone: '+91 98765 33443',
-    requestedDepartmentName: 'Electrical & Street Lighting',
-    requestedDepartmentCode: 'ELECTRICAL',
-    officialDesignation: 'Maintenance Engineer',
-    experienceYears: '6 years',
-    verificationNotes: 'Experience: 6 years | Current Role: Maintenance Engineer',
-    createdAt: new Date('2025-10-29T12:05:00').toISOString(),
-    status: 'pending'
-  }
-];
-
 export default function SuperAdminRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -69,6 +26,12 @@ export default function SuperAdminRequestsPage() {
   const [statusFilter, setStatusFilter] = useState('pending'); // 'pending' | 'approved' | 'rejected' | 'all'
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
+  const [tabCounts, setTabCounts] = useState({
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    all: 0
+  });
 
   // Reject Modal State
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
@@ -87,24 +50,14 @@ export default function SuperAdminRequestsPage() {
       const query = statusFilter !== 'all' ? `?status=${statusFilter}` : '';
       const res = await client.get(`/api/super-admin/requests${query}`);
       const serverRequests = res.data.requests || [];
-      if (serverRequests.length > 0) {
-        setRequests(serverRequests);
-      } else {
-        // Fallback to sample requests filtered by active status
-        if (statusFilter === 'all') {
-          setRequests(DEFAULT_SAMPLE_REQUESTS);
-        } else {
-          setRequests(DEFAULT_SAMPLE_REQUESTS.filter(r => r.status === statusFilter));
-        }
+      setRequests(serverRequests);
+      if (res.data.counts) {
+        setTabCounts(res.data.counts);
       }
     } catch (err) {
       console.error('Failed to fetch admin requests:', err);
-      // If server error, keep UI functional with default sample data
-      if (statusFilter === 'all') {
-        setRequests(DEFAULT_SAMPLE_REQUESTS);
-      } else {
-        setRequests(DEFAULT_SAMPLE_REQUESTS.filter(r => r.status === statusFilter));
-      }
+      setError('Could not load administrator applications from server.');
+      setRequests([]);
     } finally {
       setLoading(false);
     }
@@ -117,19 +70,22 @@ export default function SuperAdminRequestsPage() {
   }, [statusFilter]);
 
   const handleApprove = async (reqItem) => {
+    const targetId = reqItem.id || reqItem._id;
     if (!window.confirm(`Approve ${reqItem.applicantName} for ${reqItem.requestedDepartmentName}? This will activate their administrator account immediately.`)) {
       return;
     }
 
     try {
       setSubmittingAction(true);
-      if (reqItem._id && !reqItem._id.startsWith('sample-')) {
-        await client.post(`/api/super-admin/requests/${reqItem._id}/approve`);
-        fetchRequests();
-      } else {
-        // Update local state for demo/fallback items
-        setRequests(prev => prev.map(r => r._id === reqItem._id ? { ...r, status: 'approved' } : r));
-      }
+      await client.post(`/api/super-admin/requests/${targetId}/approve`);
+      // Optimistically update counts and active table
+      setRequests(prev => prev.filter(r => (r.id || r._id) !== targetId));
+      setTabCounts(prev => ({
+        ...prev,
+        pending: Math.max(0, prev.pending - 1),
+        approved: prev.approved + 1
+      }));
+      fetchRequests();
     } catch (err) {
       alert(err.response?.data?.error || 'Failed to approve application.');
     } finally {
@@ -146,19 +102,22 @@ export default function SuperAdminRequestsPage() {
   const handleConfirmReject = async (e) => {
     e.preventDefault();
     if (!selectedRequest) return;
+    const targetId = selectedRequest.id || selectedRequest._id;
 
     try {
       setSubmittingAction(true);
-      if (selectedRequest._id && !selectedRequest._id.startsWith('sample-')) {
-        await client.post(`/api/super-admin/requests/${selectedRequest._id}/reject`, {
-          rejectionReason: rejectionReason || 'Application credentials could not be verified.'
-        });
-        fetchRequests();
-      } else {
-        // Update local state for demo/fallback items
-        setRequests(prev => prev.map(r => r._id === selectedRequest._id ? { ...r, status: 'rejected', rejectionReason } : r));
-      }
+      await client.post(`/api/super-admin/requests/${targetId}/reject`, {
+        rejectionReason: rejectionReason || 'Application credentials could not be verified.'
+      });
+      // Optimistically update counts and active table
+      setRequests(prev => prev.filter(r => (r.id || r._id) !== targetId));
+      setTabCounts(prev => ({
+        ...prev,
+        pending: Math.max(0, prev.pending - 1),
+        rejected: prev.rejected + 1
+      }));
       setRejectModalOpen(false);
+      fetchRequests();
     } catch (err) {
       alert(err.response?.data?.error || 'Failed to reject application.');
     } finally {
@@ -174,15 +133,12 @@ export default function SuperAdminRequestsPage() {
     try {
       setSubmittingAction(true);
       for (const id of selectedIds) {
-        if (!id.startsWith('sample-')) {
-          try {
-            await client.post(`/api/super-admin/requests/${id}/approve`);
-          } catch (e) {
-            console.error('Error in bulk item approve:', e);
-          }
+        try {
+          await client.post(`/api/super-admin/requests/${id}/approve`);
+        } catch (e) {
+          console.error('Error in bulk item approve:', e);
         }
       }
-      setRequests(prev => prev.map(r => selectedIds.includes(r._id) ? { ...r, status: 'approved' } : r));
       setSelectedIds([]);
       fetchRequests();
     } catch (err) {
@@ -201,15 +157,12 @@ export default function SuperAdminRequestsPage() {
     try {
       setSubmittingAction(true);
       for (const id of selectedIds) {
-        if (!id.startsWith('sample-')) {
-          try {
-            await client.post(`/api/super-admin/requests/${id}/reject`, { rejectionReason: reason });
-          } catch (e) {
-            console.error('Error in bulk item reject:', e);
-          }
+        try {
+          await client.post(`/api/super-admin/requests/${id}/reject`, { rejectionReason: reason });
+        } catch (e) {
+          console.error('Error in bulk item reject:', e);
         }
       }
-      setRequests(prev => prev.map(r => selectedIds.includes(r._id) ? { ...r, status: 'rejected', rejectionReason: reason } : r));
       setSelectedIds([]);
       fetchRequests();
     } catch (err) {
@@ -219,33 +172,22 @@ export default function SuperAdminRequestsPage() {
     }
   };
 
-  // Filter requests based on search query
+  // Filter requests based on search query and status filter
   const filteredRequests = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    if (!q) return requests;
     return requests.filter((r) => {
-      return (
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch = !q || (
         r.applicantName?.toLowerCase().includes(q) ||
         r.email?.toLowerCase().includes(q) ||
         r.requestedDepartmentName?.toLowerCase().includes(q) ||
         r.officialDesignation?.toLowerCase().includes(q)
       );
-    });
-  }, [requests, searchQuery]);
 
-  // Tab counts
-  const tabCounts = useMemo(() => {
-    const pendingCount = requests.filter(r => r.status === 'pending').length || 3;
-    const approvedCount = 12;
-    const rejectedCount = 5;
-    const allCount = 20;
-    return {
-      pending: statusFilter === 'pending' ? (requests.length || 3) : 3,
-      approved: statusFilter === 'approved' ? (requests.length || 12) : 12,
-      rejected: statusFilter === 'rejected' ? (requests.length || 5) : 5,
-      all: 20
-    };
-  }, [requests, statusFilter]);
+      const matchesStatus = statusFilter === 'all' || r.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [requests, searchQuery, statusFilter]);
+
 
   // Helper for initials
   const getInitials = (name) => {

@@ -24,6 +24,13 @@ export default function SuperAdminUsersPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  const [tabCounts, setTabCounts] = useState({
+    all: 0,
+    citizens: 0,
+    staff: 0,
+    superAdmins: 0
+  });
+
   const fetchUsers = async () => {
     try {
       setLoading(true);
@@ -31,6 +38,9 @@ export default function SuperAdminUsersPage() {
       const query = roleFilter !== 'all' ? `?role=${roleFilter}` : '';
       const res = await client.get(`/api/super-admin/users${query}`);
       setUsers(res.data.users || []);
+      if (res.data.counts) {
+        setTabCounts(res.data.counts);
+      }
     } catch (err) {
       console.error('Failed to load users:', err);
       setError('Could not load user accounts from database.');
@@ -109,15 +119,6 @@ export default function SuperAdminUsersPage() {
     return filteredUsers.slice(start, start + pageSize);
   }, [filteredUsers, currentPage, pageSize]);
 
-  // Counts for tabs matching screenshot
-  const tabCounts = useMemo(() => {
-    return {
-      all: 256,
-      citizens: 198,
-      staff: 42,
-      superAdmins: 4
-    };
-  }, []);
 
   // Helper for Initials
   const getInitials = (name) => {

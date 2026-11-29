@@ -50,14 +50,14 @@ export default function SuperAdminLayout({ children }) {
     async function fetchPendingCount() {
       try {
         const res = await client.get('/api/super-admin/requests?status=pending');
-        const count = res.data.count || (res.data.requests || []).length || 0;
-        setPendingRequestsCount(count > 0 ? count : 3);
+        const count = res.data.counts?.pending ?? res.data.count ?? (res.data.requests || []).length ?? 0;
+        setPendingRequestsCount(count);
       } catch (err) {
-        setPendingRequestsCount(3);
+        setPendingRequestsCount(0);
       }
     }
     fetchPendingCount();
-    const interval = setInterval(fetchPendingCount, 30000);
+    const interval = setInterval(fetchPendingCount, 15000);
     return () => clearInterval(interval);
   }, []);
 
@@ -204,13 +204,13 @@ export default function SuperAdminLayout({ children }) {
                       {!isCollapsed && <span className="tracking-wide whitespace-nowrap">{item.label}</span>}
                     </div>
 
-                    {!isCollapsed && item.badge !== undefined && (
+                    {!isCollapsed && Boolean(item.badge) && item.badge > 0 && (
                       <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black bg-[#00E599] text-[#002227] shadow-xs shrink-0">
                         {item.badge}
                       </span>
                     )}
 
-                    {isCollapsed && item.badge !== undefined && (
+                    {isCollapsed && Boolean(item.badge) && item.badge > 0 && (
                       <span className="w-2.5 h-2.5 rounded-full bg-[#00E599] absolute top-1.5 right-1.5 shadow-sm" />
                     )}
                   </Link>

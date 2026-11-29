@@ -369,13 +369,42 @@ router.patch('/departments/:id', async (req, res) => {
  */
 router.get('/requests', async (req, res) => {
   try {
-    const { status } = req.query;
+    const { status, search } = req.query;
     const query = {};
     if (status && status !== 'all') {
       query.status = status;
     }
-    const requests = await AdminRequest.find(query).sort({ createdAt: -1 });
-    return res.json({ count: requests.length, requests });
+
+    // Compute live database counts for all categories
+    const [allCount, pendingCount, approvedCount, rejectedCount] = await Promise.all([
+      AdminRequest.countDocuments(),
+      AdminRequest.countDocuments({ status: 'pending' }),
+      AdminRequest.countDocuments({ status: 'approved' }),
+      AdminRequest.countDocuments({ status: 'rejected' })
+    ]);
+
+    let requests = await AdminRequest.find(query).sort({ createdAt: -1 });
+
+    if (search && search.trim()) {
+      const q = search.toLowerCase().trim();
+      requests = requests.filter(r =>
+        (r.applicantName && r.applicantName.toLowerCase().includes(q)) ||
+        (r.email && r.email.toLowerCase().includes(q)) ||
+        (r.requestedDepartmentName && r.requestedDepartmentName.toLowerCase().includes(q)) ||
+        (r.officialDesignation && r.officialDesignation.toLowerCase().includes(q))
+      );
+    }
+
+    return res.json({
+      count: requests.length,
+      requests,
+      counts: {
+        all: allCount,
+        pending: pendingCount,
+        approved: approvedCount,
+        rejected: rejectedCount
+      }
+    });
   } catch (err) {
     console.error('[SuperAdmin API] Requests list error:', err);
     return res.status(500).json({ error: 'Failed to fetch admin requests.' });
@@ -673,8 +702,24 @@ router.get('/users', async (req, res) => {
     const { role, status, search } = req.query;
     const query = {};
 
-    if (role && role !== 'all') query.role = role;
+    if (role && role !== 'all') {
+      if (role === 'citizen' || role === 'user') {
+        query.role = { $in: ['user', 'citizen'] };
+      } else if (role === 'staff' || role === 'department_admin') {
+        query.role = { $in: ['department_admin', 'admin'] };
+      } else {
+        query.role = role;
+      }
+    }
     if (status && status !== 'all') query.status = status;
+
+    // Real aggregate counts across the entire User collection
+    const [allCount, citizensCount, staffCount, superAdminsCount] = await Promise.all([
+      User.countDocuments(),
+      User.countDocuments({ role: { $in: ['user', 'citizen'] } }),
+      User.countDocuments({ role: { $in: ['department_admin', 'admin'] } }),
+      User.countDocuments({ role: 'super_admin' })
+    ]);
 
     const users = await User.find(query)
       .select('id name email phone role departmentName status createdAt lastLoginAt')
@@ -689,7 +734,16 @@ router.get('/users', async (req, res) => {
       );
     }
 
-    return res.json({ count: filtered.length, users: filtered });
+    return res.json({
+      count: filtered.length,
+      users: filtered,
+      counts: {
+        all: allCount,
+        citizens: citizensCount,
+        staff: staffCount,
+        superAdmins: superAdminsCount
+      }
+    });
   } catch (err) {
     console.error('[SuperAdmin API] Users list error:', err);
     return res.status(500).json({ error: 'Failed to fetch user accounts.' });
